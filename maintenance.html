@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="images/favicon.ico">
+<title>root@localhost:~$</title>
+<script src="maintenance-config.js"></script>
+<style>
+  :root{
+    --bg:#050605;
+    --term:#4ddc82;
+    --term-dim:#2c6b45;
+    --term-border:rgba(77,220,130,.28);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    display:flex;align-items:center;justify-content:center;
+    min-height:100dvh;padding:20px;
+    background:var(--bg);
+    color:var(--term);
+    font-family:ui-monospace,"Cascadia Code","Source Code Pro",Menlo,Consolas,"DejaVu Sans Mono",monospace;
+    overflow:hidden;
+  }
+  /* the room the terminal sits in: nearly black, a faint cold vignette */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 45%, rgba(77,220,130,.05), transparent 65%);
+  }
+  .term{
+    position:relative;z-index:1;
+    width:min(680px,92vw);
+    padding:clamp(20px,4vw,40px) clamp(20px,4vw,36px);
+    border:1px solid var(--term-border);
+    background:rgba(10,14,10,.5);
+    box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 30px 80px -30px rgba(0,0,0,.9), inset 0 0 40px rgba(77,220,130,.03);
+  }
+  .term p{
+    margin:0;
+    font-size:clamp(14px,2.4vw,18px);
+    line-height:1.7;
+    letter-spacing:.01em;
+    text-shadow:0 0 6px rgba(77,220,130,.35);
+  }
+  .term .prompt{color:var(--term-dim);margin-right:.6em}
+  .cursor{
+    display:inline-block;
+    width:.55em;height:1em;
+    margin-left:.15em;
+    background:var(--term);
+    vertical-align:-.15em;
+    box-shadow:0 0 6px rgba(77,220,130,.6);
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .cursor{animation:blink 1s steps(1,end) infinite}
+  }
+  @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+
+  /* CRT scanlines -- fixed, faint, decorative only */
+  .scan{position:fixed;inset:0;z-index:2;pointer-events:none;
+    background-image:repeating-linear-gradient(to bottom, rgba(0,0,0,.22) 0, rgba(0,0,0,.22) 1px, transparent 1px, transparent 3px);
+    opacity:.35;mix-blend-mode:multiply;
+  }
+  /* very faint, irregular screen flicker */
+  .flicker{position:fixed;inset:0;z-index:3;pointer-events:none;background:#000;opacity:0}
+  @media (prefers-reduced-motion:no-preference){
+    .flicker{animation:flicker 5.5s steps(1,end) infinite}
+    @keyframes flicker{
+      0%,100%{opacity:0}
+      3%{opacity:.05}4%{opacity:0}
+      41%{opacity:0}42%{opacity:.07}43%{opacity:0}
+      77%{opacity:0}78%{opacity:.04}79%{opacity:0}
+    }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+
+<div class="scan" aria-hidden="true"></div>
+<div class="flicker" aria-hidden="true"></div>
+
+<main class="term" role="main">
+  <p><span class="prompt">&gt;</span>There is no reason for you to be here<span class="cursor" aria-hidden="true"></span></p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  // If maintenance mode has been turned off, this page shouldn't be
+  // shown on its own -- send visitors back to the real site. If the
+  // config fails to load at all, fail safe and just show the terminal.
+  if (window.PORTFOLIO_MAINTENANCE_MODE === false) {
+    location.replace('index.html');
+  }
+})();
+</script>
+</body>
+</html>
