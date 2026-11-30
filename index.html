@@ -16,6 +16,19 @@
 try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches){var d=document.documentElement;d.classList.add('entrance');d.setAttribute('data-entrance',(!location.hash&&!sessionStorage.getItem('ke-entrance'))?'full':'short');sessionStorage.setItem('ke-entrance','1');}}catch(e){}</script>
 <link rel="stylesheet" href="home.css">
 <link rel="stylesheet" href="motion.css">
+<style>
+/* Scoped to this one button only -- does not touch home.css/motion.css,
+   so it can never affect any other page. */
+#desktopExperienceLink{
+  position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:190;
+  display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;
+  background:var(--bg);color:var(--ink);border:1px solid var(--line);
+  font:700 11px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;
+  transition:border-color .2s ease,color .2s ease;
+}
+#desktopExperienceLink:hover,#desktopExperienceLink:focus-visible{border-color:var(--accent);color:var(--accent)}
+@media (max-width:859px){#desktopExperienceLink{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:0 12px;font-size:10px}}
+</style>
 </head>
 <body>
 
@@ -45,6 +58,10 @@ try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches){var d=document.d
   <a href="#contact" style="display:flex;align-items:center;min-height:52px;padding:0 20px;font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line)">Contact</a>
   <button type="button" id="themeToggleMobile" aria-pressed="false" style="display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 20px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border:0;background:transparent;color:var(--muted);cursor:pointer"><span>Theme</span><span id="themeToggleMobileLabel">Light</span></button>
 </nav>
+
+<a id="desktopExperienceLink" href="desktop/">
+  <span aria-hidden="true">⌘</span>Desktop Experience
+</a>
 
 <main id="main">
 <span id="top" aria-hidden="true"></span>

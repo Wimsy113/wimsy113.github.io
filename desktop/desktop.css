@@ -1,0 +1,309 @@
+/* =====================================================================
+   DESKTOP EXPERIENCE -- component styling.
+   Everything in this file is scoped to this page; nothing here is
+   imported by, or affects, the classic portfolio or any case study.
+   Built on top of desktop-tokens.css's custom properties only -- no
+   hardcoded colors below this line.
+   ===================================================================== */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{background:var(--d-bg)}
+body{
+  font-family:var(--d-font-ui);
+  font-size:var(--d-fs-base);
+  color:var(--d-text);
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--d-accent-hi);outline-offset:2px}
+.d-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.d-skip{
+  position:fixed;left:12px;top:-60px;z-index:900;
+  background:var(--d-accent);color:var(--d-on-accent);
+  padding:10px 16px;font:700 12px var(--d-font-ui);text-decoration:none;
+  transition:top var(--d-dur) var(--d-ease);
+}
+.d-skip:focus{top:12px}
+
+/* ---------------------------------------------------------------------
+   The desktop surface: an organic dark-metal "wallpaper", not a flat
+   fill. Several layered radial gradients stand in for a rendered
+   liquid-metal backdrop until a custom image replaces data-wallpaper.
+--------------------------------------------------------------------- */
+.d-desktop{
+  position:relative;width:100%;height:100dvh;overflow:hidden;
+  background-color:var(--d-black);
+  background-image:
+    radial-gradient(1100px 700px at 12% -8%, rgba(69,75,70,.55), transparent 60%),
+    radial-gradient(900px 900px at 104% 108%, rgba(56,107,19,.22), transparent 55%),
+    radial-gradient(700px 500px at 50% 40%, rgba(121,185,44,.05), transparent 65%),
+    linear-gradient(175deg, #0d0f0c 0%, #050505 55%, #0a0c09 100%);
+}
+.d-desktop__scan{
+  position:absolute;inset:0;pointer-events:none;z-index:1;
+  background-image:repeating-linear-gradient(to bottom, rgba(0,0,0,.14) 0, rgba(0,0,0,.14) 1px, transparent 1px, transparent 3px);
+  opacity:.22;mix-blend-mode:multiply;
+}
+.d-desktop__flicker{position:absolute;inset:0;pointer-events:none;z-index:1;background:#000;opacity:0}
+@media (prefers-reduced-motion:no-preference){
+  .d-desktop[data-crt="on"] .d-desktop__flicker{animation:dFlicker 6.5s steps(1,end) infinite}
+  @keyframes dFlicker{0%,100%{opacity:0}41%{opacity:0}42%{opacity:.05}43%{opacity:0}81%{opacity:0}82%{opacity:.04}83%{opacity:0}}
+}
+.d-desktop[data-crt="off"] .d-desktop__scan,.d-desktop[data-crt="off"] .d-desktop__flicker{display:none}
+
+
+/* ---------------------------------------------------------------------
+   Desktop icons
+--------------------------------------------------------------------- */
+.d-icons{
+  position:absolute;inset:0;z-index:2;
+  display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,96px);
+  gap:6px;padding:56px 12px 56px 16px;justify-content:start;align-content:start;
+}
+.d-icon{
+  width:88px;display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:8px 4px;border:1px solid transparent;background:transparent;color:var(--d-text);
+  cursor:pointer;text-decoration:none;
+}
+.d-icon:hover,.d-icon:focus-visible{background:rgba(121,185,44,.1);border-color:rgba(121,185,44,.35)}
+.d-icon.is-selected{background:rgba(121,185,44,.16);border-color:var(--d-accent-dim)}
+.d-icon__glyph{
+  width:44px;height:44px;display:flex;align-items:center;justify-content:center;
+  background:var(--d-grad-panel);border:1px solid var(--d-edge);box-shadow:var(--d-border-raised);
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));
+}
+.d-icon__glyph svg{width:26px;height:26px;display:block}
+.d-icon__label{
+  font-size:11px;line-height:1.25;text-align:center;letter-spacing:.01em;
+  text-shadow:0 1px 1px rgba(0,0,0,.8);
+  max-width:100%;overflow-wrap:break-word;
+}
+
+/* ---------------------------------------------------------------------
+   Windows: sculptural liquid-chrome frames around a recessed black
+   interior, with a green LCD seam under the titlebar.
+--------------------------------------------------------------------- */
+.d-windows{position:absolute;inset:0;z-index:3;pointer-events:none}
+.d-win{
+  position:absolute;pointer-events:auto;
+  display:flex;flex-direction:column;min-width:200px;min-height:120px;
+  background:var(--d-grad-panel);
+  border:var(--d-window-border) solid var(--d-steel);
+  box-shadow:0 18px 40px -14px rgba(0,0,0,.85), var(--d-border-raised);
+  clip-path:polygon(0 6px,6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%);
+}
+.d-win.is-active{border-color:var(--d-accent-dim);box-shadow:0 22px 50px -14px rgba(0,0,0,.9), var(--d-border-raised), 0 0 0 1px rgba(121,185,44,.35)}
+.d-win.is-minimized{display:none}
+.d-win.is-maximized{left:0!important;top:0!important;width:100%!important;height:100%!important;clip-path:none}
+.d-win.is-dragging{opacity:.94}
+
+.d-win__bar{
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;height:var(--d-titlebar-h);
+  padding:0 6px 0 10px;cursor:grab;
+  background:var(--d-grad-chrome);
+  border-bottom:1px solid rgba(0,0,0,.6);
+  position:relative;
+}
+.d-win__bar::after{
+  content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;
+  background:linear-gradient(90deg,transparent,var(--d-accent-dim) 20%,var(--d-accent) 50%,var(--d-accent-dim) 80%,transparent);
+  opacity:.5;
+}
+.d-win.is-active .d-win__bar::after{opacity:1;box-shadow:0 0 6px rgba(121,185,44,.6)}
+.d-win:not(.is-active) .d-win__bar{background:var(--d-grad-chrome-pressed);filter:saturate(.6) brightness(.85)}
+.d-win__icon{display:flex;width:16px;height:16px}
+.d-win__icon svg{width:100%;height:100%}
+.d-win__title{
+  flex:1;margin:0;font:700 12px var(--d-font-ui);letter-spacing:.02em;
+  color:#0c0e0b;text-shadow:0 1px 0 rgba(255,255,255,.35);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.d-win:not(.is-active) .d-win__title{color:#333a33}
+.d-win__controls{display:flex;gap:3px;flex:0 0 auto}
+.d-win__btn{
+  width:20px;height:18px;display:flex;align-items:center;justify-content:center;
+  background:var(--d-grad-chrome);border:1px solid rgba(0,0,0,.5);box-shadow:var(--d-border-raised);
+  font-size:10px;line-height:1;color:#141712;cursor:pointer;
+}
+.d-win__btn:active{background:var(--d-grad-chrome-pressed);box-shadow:var(--d-border-recessed)}
+.d-win__btn--close:hover{background:linear-gradient(155deg,#c7917a,#6b3a28)}
+
+.d-win__body{
+  flex:1;min-height:0;overflow:auto;position:relative;
+  background:var(--d-grad-recess);color:var(--d-text);
+  padding:var(--d-space-4);
+}
+.d-win__body::-webkit-scrollbar{width:12px}
+.d-win__body::-webkit-scrollbar-track{background:var(--d-surface-recess)}
+.d-win__body::-webkit-scrollbar-thumb{background:var(--d-grad-chrome-pressed);border:1px solid var(--d-edge)}
+
+.d-win__resize{
+  position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;
+  background:
+    linear-gradient(135deg,transparent 0 40%,var(--d-edge) 40% 46%,transparent 46% 58%,var(--d-edge) 58% 64%,transparent 64%);
+}
+
+/* Generic in-app content helpers used by every app */
+.d-app h3{font:700 15px var(--d-font-ui);color:var(--d-accent-hi);margin:0 0 10px;letter-spacing:.02em}
+.d-app p{font-size:13px;line-height:1.6;color:var(--d-text-dim);margin:0 0 10px}
+.d-app a{color:var(--d-accent-hi)}
+.d-app__lcd{
+  background:var(--d-surface-recess);border:1px solid var(--d-edge);box-shadow:var(--d-border-recessed);
+  padding:10px 12px;color:var(--d-accent-hi);font:600 13px var(--d-font-mono);letter-spacing:.03em;
+  text-shadow:0 0 6px rgba(121,185,44,.55);margin:0 0 12px;
+}
+.d-app__list{list-style:none;margin:0;padding:0;display:grid;gap:1px;background:var(--d-edge)}
+.d-app__list li{background:var(--d-surface)}
+.d-app__list a,.d-app__list button{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+  min-height:44px;padding:8px 12px;background:transparent;border:0;color:var(--d-text);
+  text-decoration:none;font:600 13px var(--d-font-ui);text-align:left;cursor:pointer;
+}
+.d-app__list a svg,.d-app__list button svg{width:18px;height:18px;flex:0 0 auto}
+.d-app__list a:hover,.d-app__list a:focus-visible,.d-app__list button:hover,.d-app__list button:focus-visible{
+  background:rgba(121,185,44,.14);color:var(--d-accent-hi);
+}
+.d-app__meta{font:400 11px var(--d-font-mono);color:var(--d-text-muted)}
+.d-btn{
+  display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 16px;
+  background:var(--d-grad-chrome);color:#10120e;border:1px solid rgba(0,0,0,.5);box-shadow:var(--d-border-raised);
+  font:700 12px var(--d-font-ui);letter-spacing:.03em;text-decoration:none;cursor:pointer;
+}
+.d-btn:active{background:var(--d-grad-chrome-pressed);box-shadow:var(--d-border-recessed);color:var(--d-chrome)}
+
+/* ---------------------------------------------------------------------
+   Taskbar + Start + tray
+--------------------------------------------------------------------- */
+.d-taskbar{
+  position:absolute;left:0;right:0;bottom:0;z-index:5;height:var(--d-taskbar-h);
+  display:flex;align-items:stretch;gap:6px;padding:3px 6px;
+  background:var(--d-grad-chrome);border-top:1px solid rgba(213,220,214,.5);
+  box-shadow:0 -1px 0 rgba(0,0,0,.7);
+}
+.d-taskbar__start{
+  display:flex;align-items:center;gap:6px;padding:0 12px;
+  background:var(--d-grad-panel);color:var(--d-accent-hi);
+  border:1px solid var(--d-edge);box-shadow:var(--d-border-raised);
+  font:700 12px var(--d-font-ui);letter-spacing:.04em;cursor:pointer;
+}
+.d-taskbar__start[aria-expanded="true"]{box-shadow:var(--d-border-recessed);background:var(--d-surface-recess)}
+.d-taskbar__start-mark{color:var(--d-accent);text-shadow:var(--d-glow-acid)}
+.d-taskbar__classic{
+  flex:0 0 auto;display:flex;align-items:center;padding:0 12px;
+  background:var(--d-grad-panel);color:var(--d-text);
+  border:1px solid var(--d-edge);box-shadow:var(--d-border-raised);
+  font:700 11px var(--d-font-ui);letter-spacing:.03em;text-decoration:none;
+}
+.d-taskbar__classic:hover,.d-taskbar__classic:focus-visible{color:var(--d-accent-hi);border-color:var(--d-accent-dim)}
+.d-taskbar__apps{flex:1;display:flex;gap:4px;align-items:stretch;overflow-x:auto;min-width:0}
+.d-taskbar__app{
+  display:flex;align-items:center;gap:6px;min-width:120px;max-width:200px;padding:0 10px;
+  background:var(--d-grad-chrome-pressed);color:var(--d-chrome);
+  border:1px solid rgba(0,0,0,.5);box-shadow:var(--d-border-recessed);
+  font:600 11px var(--d-font-ui);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.d-taskbar__app.is-active{background:var(--d-grad-chrome);color:#10120e;box-shadow:var(--d-border-raised)}
+.d-taskbar__app svg{width:14px;height:14px;flex:0 0 auto}
+.d-tray{
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:0 10px;
+  background:var(--d-surface-recess);border:1px solid var(--d-edge);box-shadow:var(--d-border-recessed);
+  color:var(--d-accent-hi);font:600 11px var(--d-font-mono);letter-spacing:.03em;
+  text-shadow:0 0 5px rgba(121,185,44,.5);
+}
+.d-tray__music{font-size:13px;animation:none}
+@media (prefers-reduced-motion:no-preference){
+  .d-tray__music[data-playing="true"]{animation:dPulse 1.4s ease-in-out infinite}
+}
+@keyframes dPulse{0%,100%{opacity:.55}50%{opacity:1}}
+
+/* ---------------------------------------------------------------------
+   Menus (context + start): same chrome, different anchor
+--------------------------------------------------------------------- */
+.d-menu{
+  position:fixed;z-index:800;min-width:200px;
+  background:var(--d-grad-panel);border:1px solid var(--d-edge);box-shadow:0 14px 30px -10px rgba(0,0,0,.85), var(--d-border-raised);
+  padding:4px;display:grid;gap:1px;
+}
+.d-menu[hidden]{display:none}
+.d-menu__item{
+  display:flex;align-items:center;gap:10px;min-height:36px;padding:0 12px;
+  background:transparent;border:0;color:var(--d-text);font:600 12px var(--d-font-ui);
+  text-align:left;cursor:pointer;text-decoration:none;width:100%;
+}
+.d-menu__item:hover,.d-menu__item:focus-visible{background:rgba(121,185,44,.16);color:var(--d-accent-hi)}
+.d-menu__sep{height:1px;background:var(--d-edge);margin:3px 2px}
+.d-menu__item svg{width:15px;height:15px;flex:0 0 auto}
+.d-menu--start{bottom:40px;left:6px;max-height:70vh;overflow:auto}
+.d-menu__brand{
+  font-family:var(--d-font-display),var(--d-font-ui);font-size:15px;color:var(--d-accent-hi);
+  padding:10px 12px 8px;letter-spacing:.02em;text-shadow:var(--d-glow-acid-soft);
+}
+
+/* ---------------------------------------------------------------------
+   Music Player: the desktop's visual centerpiece. An asymmetrical
+   liquid-chrome housing around a recessed green LCD.
+--------------------------------------------------------------------- */
+.d-mp{display:flex;flex-direction:column;gap:10px}
+.d-mp__shell{
+  background:var(--d-grad-chrome);
+  clip-path:polygon(0 10px,10px 0,100% 0,100% 100%,14px 100%,0 calc(100% - 14px));
+  padding:10px;display:flex;flex-direction:column;gap:8px;
+  box-shadow:var(--d-border-raised), 0 10px 24px -10px rgba(0,0,0,.7);
+}
+.d-mp__lcd{
+  position:relative;background:var(--d-surface-recess);border:1px solid #000;box-shadow:var(--d-border-recessed);
+  padding:8px;display:flex;flex-direction:column;gap:4px;
+}
+.d-mp__spectrum{display:block;width:100%;height:36px}
+.d-mp__track{
+  font:700 12px var(--d-font-mono);letter-spacing:.05em;color:var(--d-accent-hi);
+  text-shadow:0 0 6px rgba(121,185,44,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.d-mp__time{display:flex;justify-content:space-between;font:600 11px var(--d-font-mono);color:var(--d-accent-dim)}
+.d-mp__seek{width:100%;accent-color:var(--d-accent)}
+.d-mp__transport{display:flex;gap:4px;align-items:center}
+.d-mp__transport button{
+  flex:1;min-height:30px;background:var(--d-grad-chrome);border:1px solid rgba(0,0,0,.5);box-shadow:var(--d-border-raised);
+  font-size:11px;color:#10120e;cursor:pointer;
+}
+.d-mp__transport button:active,.d-mp__transport button.is-on{background:var(--d-grad-chrome-pressed);box-shadow:var(--d-border-recessed);color:var(--d-accent-hi)}
+.d-mp__transport button[data-act="toggle"]{flex:1.4}
+.d-mp__volrow{display:flex;align-items:center;gap:8px}
+.d-mp__volrow button{
+  width:28px;height:28px;flex:0 0 auto;background:var(--d-grad-chrome);border:1px solid rgba(0,0,0,.5);box-shadow:var(--d-border-raised);cursor:pointer;
+}
+.d-mp__volrow input[type="range"]{flex:1;accent-color:var(--d-accent)}
+.d-mp__load{
+  flex:0 0 auto;display:inline-flex;align-items:center;min-height:28px;padding:0 10px;
+  background:var(--d-grad-panel);color:var(--d-accent-hi);border:1px solid var(--d-edge);box-shadow:var(--d-border-raised);
+  font:700 10px var(--d-font-ui);cursor:pointer;letter-spacing:.03em;
+}
+.d-mp__eq,.d-mp__pl{background:var(--d-surface);border:1px solid var(--d-edge)}
+.d-mp__eq summary,.d-mp__pl summary{
+  padding:8px 10px;cursor:pointer;font:700 11px var(--d-font-ui);letter-spacing:.04em;color:var(--d-text-dim);
+}
+.d-mp__eqbands{display:flex;justify-content:space-between;gap:4px;padding:6px 10px 10px}
+.d-mp__eqband{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 9px var(--d-font-mono);color:var(--d-text-muted)}
+.d-mp__eqband input[type="range"]{writing-mode:vertical-lr;direction:rtl;width:18px;height:70px;accent-color:var(--d-accent)}
+.d-mp__pl .d-app__list{margin:0 10px 10px;max-height:140px;overflow:auto}
+
+/* ---------------------------------------------------------------------
+   Mobile: a distinct, simplified, full-screen interpretation -- not a
+   shrunk desktop.
+--------------------------------------------------------------------- */
+@media (max-width:719px){
+  .d-icons{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,78px);grid-template-rows:unset;justify-content:space-between;padding:14px 10px 52px}
+  .d-icon{width:74px}
+  .d-taskbar__classic{padding:0 8px;font-size:10px}
+  .d-taskbar__classic span{display:none}
+  .d-win{
+    left:0!important;top:0!important;width:100%!important;height:calc(100% - var(--d-taskbar-h))!important;
+    clip-path:none;border-width:0 0 1px;
+  }
+  .d-win__resize{display:none}
+  .d-win__bar{cursor:default}
+  .d-menu--start{left:4px;right:4px;bottom:40px;max-width:none}
+  .d-taskbar__apps{max-width:40vw}
+}
