@@ -1,0 +1,46 @@
+/* =====================================================================
+   FABRICATION DESIGN TOKENS
+   Scoped entirely to /fabrication -- never read by /ux or the root site,
+   and nothing outside this directory references these variables.
+
+   Seeded from the existing "Madness / Workbench" page (art.html), which
+   already established a dark, acid-green, Archivo-Black identity for
+   Krystyna's fabrication/art work -- this carries that forward as its
+   own independent token set rather than inventing a new palette or
+   reusing the UX portfolio's liquid-metal tokens.
+
+   This is a FOUNDATION pass (Phase 2): the values below are close to
+   art.html's current look so the two phases of work read as continuous.
+   The fuller cinematic/immersive direction (large-format photography,
+   dramatic scale, motion) is explicitly Phase 3 and will likely push
+   these further -- nothing here is meant to be final.
+   ===================================================================== */
+:root{
+  --fab-bg:#0B0B0B;
+  --fab-bg-raised:#151512;
+  --fab-ink:#F2F0E9;
+  --fab-ink-dim:#c9c7bf;
+  --fab-muted:#9a978e;
+  --fab-line:rgba(242,240,233,.18);
+  --fab-line-strong:rgba(242,240,233,.32);
+  --fab-accent:#A8FF00;
+  --fab-accent-hi:#c8ff5e;
+  --fab-on-accent:#0B0B0B;
+
+  --fab-mat:#171716;
+  --fab-mat-line:rgba(242,240,233,.08);
+  --fab-mat-line-major:rgba(242,240,233,.17);
+
+  --fab-f-display:"Archivo Black","Arial Narrow",sans-serif;
+  --fab-f-mono:"Space Mono",ui-monospace,Menlo,Consolas,monospace;
+  --fab-f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+
+  --fab-gutter:clamp(16px,5vw,80px);
+  --fab-dur:.3s;
+  --fab-dur-fast:.15s;
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion:reduce){
+  :root{--fab-dur:0s;--fab-dur-fast:0s}
+}

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="../maintenance-config.js"></script>
+<script src="../maintenance-guard.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Krystyna Ewing: UX Designer / Creative Technologist</title>
+<meta name="description" content="Krystyna Ewing's UX and digital design portfolio: case studies in emergency management, financial services, and nonprofit monitoring software.">
+<meta property="og:title" content="Krystyna Ewing — UX &amp; Digital Design">
+<meta property="og:description" content="UX design, research, and front-end development case studies.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../images/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Space+Mono:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');try{if(localStorage.getItem('ke-theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
+<link rel="stylesheet" href="../home.css">
+<link rel="stylesheet" href="../motion.css">
+<style>
+/* A handful of homepage-only selectors (hero/cicada/bench) are skipped on
+   this page by simply not including those sections -- nothing here overrides
+   home.css, so the root homepage is unaffected either way. */
+.ux-intro{padding:clamp(100px,14vw,170px) var(--side) clamp(48px,6vw,72px)}
+.ux-intro h1{margin:0 0 clamp(16px,2vw,22px);font:600 clamp(34px,6vw,76px)/.98 var(--f-display);letter-spacing:-.01em;max-width:16ch;text-wrap:balance}
+.ux-intro p{margin:0;max-width:60ch;font:400 clamp(15px,1.4vw,18px)/1.6 var(--f-body);color:var(--ink-2)}
+.ux-foot-link{display:inline-flex;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<nav aria-label="Primary" style="position:fixed;right:0;top:0;bottom:0;z-index:200;width:var(--rail-w);display:flex;flex-direction:column;background:var(--bg);border-left:1px solid var(--line)">
+  <a href="#top" aria-label="K. Ewing, home" class="mono" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);padding:16px 0;font-size:15px;font-weight:700;letter-spacing:.04em;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line);min-height:44px;transition:color .2s ease">K. EWING</a>
+  <a href="#work" aria-current="false" class="mono rail-item" style="flex:1 1 0;min-height:44px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:700;letter-spacing:.18em;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line);transition:color .2s ease,letter-spacing .2s ease">WORK</a>
+  <a href="#about" aria-current="false" class="mono rail-item" style="flex:1 1 0;min-height:44px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:700;letter-spacing:.18em;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line);transition:color .2s ease,letter-spacing .2s ease">ABOUT</a>
+  <a href="#contact" aria-current="false" class="mono rail-item" style="flex:1 1 0;min-height:44px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:700;letter-spacing:.18em;text-decoration:none;color:var(--ink);transition:color .2s ease,letter-spacing .2s ease">CONTACT</a>
+  <button type="button" id="themeToggle" aria-pressed="false" aria-label="Switch to light mode" class="mono" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);padding:14px 0;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--muted);border:0;border-top:1px solid var(--line);background:var(--bg);cursor:pointer;min-height:44px;transition:color .2s ease">LIGHT</button>
+</nav>
+
+<div id="mobileBar" class="mono" role="navigation" aria-label="Mobile bar" style="position:fixed;left:0;right:0;top:0;z-index:220;align-items:center;justify-content:space-between;padding:0 16px;height:56px;background:var(--bg);border-bottom:1px solid var(--line)">
+  <a href="#top" aria-label="K. Ewing, home" style="font-size:15px;font-weight:700;letter-spacing:.04em;text-decoration:none;color:var(--ink);min-height:44px;display:inline-flex;align-items:center">K. EWING</a>
+  <button type="button" id="menuToggle" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open menu" style="min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:700 11px/1 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;cursor:pointer">MENU</button>
+</div>
+
+<div id="mobileMenuBackdrop" aria-hidden="true" style="position:fixed;inset:56px 0 0 0;z-index:215;background:rgba(0,0,0,.5)"></div>
+
+<nav id="mobileMenu" aria-label="Mobile" class="mono" style="position:fixed;left:0;right:0;top:56px;z-index:220;background:var(--bg);border-bottom:1px solid var(--line);max-height:calc(100vh - 56px);overflow-y:auto">
+  <a href="#work" style="display:flex;align-items:center;min-height:52px;padding:0 20px;font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line)">Work</a>
+  <a href="#about" style="display:flex;align-items:center;min-height:52px;padding:0 20px;font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line)">About</a>
+  <a href="#contact" style="display:flex;align-items:center;min-height:52px;padding:0 20px;font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line)">Contact</a>
+  <button type="button" id="themeToggleMobile" aria-pressed="false" style="display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 20px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border:0;background:transparent;color:var(--muted);cursor:pointer"><span>Theme</span><span id="themeToggleMobileLabel">Light</span></button>
+</nav>
+
+<main id="main">
+<span id="top" aria-hidden="true"></span>
+
+<section class="ux-intro">
+  <h1>UX design and creative technology.</h1>
+  <p>Case studies in emergency management, financial services, and nonprofit monitoring software -- the thinking behind what I design, and the code behind how it ships.</p>
+</section>
+
+<!-- ───────────── Work ───────────── -->
+<section class="work section" id="work" aria-labelledby="work-h">
+  <header class="seam">
+    <span class="seam__idx" aria-hidden="true">01 / UX &amp; Product Design</span>
+    <h2 id="work-h" class="seam__title">The Method.</h2>
+    <span class="seam__rule" aria-hidden="true"></span>
+    <span class="etch">4 case studies</span>
+    <span class="etch seam__hint" aria-hidden="true">Keys 1–4 to switch</span>
+  </header>
+  <p class="seam__dek">The thinking behind what I design.</p>
+
+  <div class="console">
+    <div class="selector" id="caseKeys">
+      <span class="selector__needle" aria-hidden="true"></span>
+      <a class="selkey" href="#case-rp" data-case="case-rp">
+        <span class="selkey__num">01</span>
+        <span class="selkey__name">ResiliencePoint</span>
+        <span class="selkey__meta">HazAdapt · 2023–2024</span>
+        <span class="led selkey__led" aria-hidden="true"></span>
+      </a>
+      <a class="selkey" href="#case-hz" data-case="case-hz">
+        <span class="selkey__num">02</span>
+        <span class="selkey__name">HazAdapt</span>
+        <span class="selkey__meta">LoCo &amp; Prep Checks · 2023–2024</span>
+        <span class="led selkey__led" aria-hidden="true"></span>
+      </a>
+      <a class="selkey" href="#case-tl" data-case="case-tl">
+        <span class="selkey__num">03</span>
+        <span class="selkey__name">True Link Financial</span>
+        <span class="selkey__meta">Financial UX · 2023</span>
+        <span class="led selkey__led" aria-hidden="true"></span>
+      </a>
+      <a class="selkey" href="#case-wd" data-case="case-wd">
+        <span class="selkey__num">04</span>
+        <span class="selkey__name">WellDone</span>
+        <span class="selkey__meta">Monitoring · 2022</span>
+        <span class="led selkey__led" aria-hidden="true"></span>
+      </a>
+    </div>
+
+    <div class="cases">
+      <article class="case" id="case-rp" aria-labelledby="case-rp-h">
+        <div class="case__visual case__visual--screen" data-power>
+          <span class="case__ghost" aria-hidden="true">01</span>
+          <div class="plane">
+            <div class="tv">
+              <div class="screen__pan">
+                <img src="../images/work/hazadapt-resiliencepoint/dashboard-screenshot.png" width="3180" height="1930" loading="lazy" alt="ResiliencePoint dashboard: trending hazards, a map of HazAdapt usage by area across the US, and community activity cards.">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="case__info">
+          <p class="case__meta"><span>01</span><span>HazAdapt</span><span>Lead UX Designer</span><span>2023–2024</span></p>
+          <h3 id="case-rp-h" class="case__title">ResiliencePoint</h3>
+          <p class="case__tagline">Making Sense of the Chaos</p>
+          <p class="case__dek">An emergency management platform that brings local hazards, trends, and community safety data together in one place, so people can actually make sense of it.</p>
+          <div class="case__links">
+            <a class="btn btn--primary" href="../work/hazadapt-resiliencepoint.html">Open case study <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </article>
+
+      <article class="case" id="case-hz" aria-labelledby="case-hz-h">
+        <div class="case__visual case__visual--object" data-power>
+          <span class="case__ghost" aria-hidden="true">02</span>
+          <div class="plane">
+            <div class="tv">
+              <img src="../images/work/hazadapt/hero-dual-monitor.png" width="1720" height="696" loading="lazy" alt="Two desktop monitors showing the HazAdapt Hazard Guide and an Avalanche Prep Check activity.">
+            </div>
+          </div>
+        </div>
+        <div class="case__info">
+          <p class="case__meta"><span>02</span><span>LoCo &amp; Prep Checks</span><span>UX Research</span><span>2023–2024</span></p>
+          <h3 id="case-hz-h" class="case__title">HazAdapt</h3>
+          <p class="case__dek">Local safety information and bite-sized prep activities: two product lines built to make preparedness something people actually do.</p>
+          <div class="case__links">
+            <a class="btn btn--primary" href="../work/hazadapt.html">Overview <span aria-hidden="true">→</span></a>
+            <a class="btn" href="../work/hazadapt-loco.html">LoCo</a>
+            <a class="btn" href="../work/hazadapt-prep-checks.html">Prep Checks</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="case" id="case-tl" aria-labelledby="case-tl-h">
+        <div class="case__visual case__visual--object" data-power>
+          <span class="case__ghost" aria-hidden="true">03</span>
+          <div class="plane">
+            <div class="tv">
+              <img src="../images/work/true-link/hero-devices.png" width="1151" height="618" loading="lazy" alt="True Link disbursement screens shown on two desktop monitors and a laptop.">
+            </div>
+          </div>
+        </div>
+        <div class="case__info">
+          <p class="case__meta"><span>03</span><span>True Link Financial</span><span>Financial UX · Workflow Design</span><span>2023</span></p>
+          <h3 id="case-tl-h" class="case__title">True Link Financial</h3>
+          <p class="case__dek">Financial tools built to protect autonomy, not just assets.</p>
+          <div class="case__links">
+            <a class="btn btn--primary" href="../work/true-link.html">Overview <span aria-hidden="true">→</span></a>
+            <a class="btn" href="../work/true-link-beneficiary-experience.html">Beneficiary Profile</a>
+            <a class="btn" href="../work/true-link-create-draft-disbursements.html">Draft Disbursements</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="case" id="case-wd" aria-labelledby="case-wd-h">
+        <div class="case__visual case__visual--screen" data-power>
+          <span class="case__ghost" aria-hidden="true">04</span>
+          <div class="plane">
+            <div class="tv">
+              <div class="screen__pan screen__pan--tall">
+                <img src="../images/work/welldone-monitoring/final-dashboard-health-overview.webp" width="1440" height="1920" loading="lazy" alt="WellDone dashboard: a map of wells in Cambodia, functional and non-functional pump percentages, recent reports, tickets, and a pumps table.">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="case__info">
+          <p class="case__meta"><span>04</span><span>WellDone</span><span>UX/UI Design · Monitoring</span><span>2022</span></p>
+          <h3 id="case-wd-h" class="case__title">WellDone</h3>
+          <p class="case__dek">Turning a nonprofit's scattered well and sensor data into a monitoring workflow people can actually act on.</p>
+          <div class="case__links">
+            <a class="btn btn--primary" href="../work/welldone-monitoring.html">Open case study <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Skills ───────────── -->
+<section class="section" aria-labelledby="skills-h" style="padding:clamp(48px,6vw,88px) var(--side);border-top:1px solid var(--line)">
+  <header class="seam">
+    <span class="seam__idx" aria-hidden="true">02</span>
+    <h2 id="skills-h" class="seam__title">What's in the toolbox</h2>
+    <span class="seam__rule" aria-hidden="true"></span>
+  </header>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:clamp(24px,3vw,40px);margin-top:clamp(24px,3vw,40px)">
+    <div style="border-top:2px solid var(--ink);padding-top:16px">
+      <h3 class="mono" style="margin:0 0 12px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)">UX &amp; Product Design</h3>
+      <p style="margin:0;font:400 clamp(15px,1.2vw,17px)/1.6 var(--f-body);color:var(--ink-2)">User research, usability testing, accessibility, inclusive design, trauma-informed design, interaction design, wireframing, prototyping, design systems, and developer handoff.</p>
+    </div>
+    <div style="border-top:2px solid var(--ink);padding-top:16px">
+      <h3 class="mono" style="margin:0 0 12px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)">Creative Technology &amp; Development</h3>
+      <p style="margin:0;font:400 clamp(15px,1.2vw,17px)/1.6 var(--f-body);color:var(--ink-2)">HTML, CSS, JavaScript, React, React Native, Salesforce Lightning, Ionic, and front-end implementation.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── About ───────────── -->
+<section class="about section" id="about" aria-labelledby="about-h">
+  <header class="seam">
+    <span class="seam__idx" aria-hidden="true">03</span>
+    <h2 id="about-h" class="seam__title">About</h2>
+    <span class="seam__rule" aria-hidden="true"></span>
+    <span class="etch">Detroit → Columbus</span>
+  </header>
+
+  <div class="about__grid">
+    <div class="about__text">
+      <p class="about__lede">Detroit-born, lifelong artist, and someone with a bad habit of needing to know how things work. That curiosity took me from software development into UX, and it still shows up in accessibility reviews, 3D printing experiments, and whatever I'm building at 1am.</p>
+      <div class="about__links">
+        <a class="btn btn--primary" href="../about.html">More about me <span aria-hidden="true">→</span></a>
+        <a class="btn" href="../resume.html">Résumé</a>
+        <a class="btn" href="../files/Krystyna-Ewing-Resume.pdf" download="Krystyna-Ewing-Resume.pdf">Download PDF <span aria-hidden="true">↓</span></a>
+      </div>
+    </div>
+
+    <div class="ledger-wrap">
+      <table class="ledger">
+        <caption>Where I've worked</caption>
+        <thead><tr><th scope="col">Organization</th><th scope="col">Role</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">HazAdapt</th><td>Lead UX Designer</td></tr>
+          <tr><th scope="row">Pentagon Federal Credit Union</th><td>Creative Technologist</td></tr>
+          <tr><th scope="row">JPMorgan Chase</th><td>UX Designer</td></tr>
+          <tr><th scope="row">True Link Financial</th><td>UX Designer</td></tr>
+          <tr><th scope="row">Move HQ</th><td>UX Designer</td></tr>
+          <tr><th scope="row">Operation Code</th><td>UX Designer &amp; Evangelist</td></tr>
+          <tr><th scope="row">Expedient</th><td>Associate Analyst</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Contact ───────────── -->
+<section class="contact section" id="contact" aria-labelledby="contact-h">
+  <div class="seam" aria-hidden="true">
+    <span class="seam__idx">04</span>
+    <span class="seam__rule"></span>
+    <span class="etch">Contact</span>
+  </div>
+  <div class="contact__body">
+    <h2 id="contact-h" class="contact__line">Looking for a UX designer or creative technologist?</h2>
+    <a class="bigkey" href="mailto:hello@krystynaewing.com?cc=krystyna.d.l.ewing@gmail.com">
+      <span class="bigkey__cap">
+        <span class="led led--amber" aria-hidden="true"></span>
+        <span class="bigkey__label">hello@krystynaewing.com</span>
+      </span>
+    </a>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <span>© 2026 Krystyna Ewing</span>
+  <span class="foot__links"><a href="../resume.html">Résumé</a><a class="ux-foot-link" href="../fabrication/">Fabrication &amp; Art →</a></span>
+  <span class="foot__credit"><a href="../index.html">krystynaewing.com</a></span>
+</footer>
+
+<script src="../home.js" onerror="document.documentElement.classList.remove('js')"></script>
+<script src="../motion.js" onerror="document.documentElement.classList.remove('entrance')"></script>
+</body>
+</html>

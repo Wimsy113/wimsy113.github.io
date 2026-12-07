@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="../maintenance-config.js"></script>
+<script src="../maintenance-guard.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Krystyna Ewing — Fabrication &amp; Art</title>
+<meta name="description" content="Krystyna Ewing's fabrication portfolio: large-scale 3D printed sculpture, mixed-media artwork, and the process behind making it.">
+<meta property="og:title" content="Krystyna Ewing — Fabrication &amp; Art">
+<meta property="og:description" content="Sculpture, 3D printing, and physical fabrication: an artist's working archive.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../images/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fabrication-tokens.css">
+<link rel="stylesheet" href="fabrication.css">
+</head>
+<body>
+
+<a class="fab-skip" href="#main">Skip to content</a>
+
+<nav class="fab-rail" aria-label="Primary">
+  <a href="#main" aria-label="K. Ewing, fabrication home">K. EWING</a>
+  <a href="#work" aria-current="false">Work</a>
+  <a href="#process" aria-current="false">Process</a>
+  <a href="#about" aria-current="false">About</a>
+  <a href="#workbench" aria-current="false">Workbench</a>
+  <a href="#contact" aria-current="false">Contact</a>
+</nav>
+
+<div class="fab-mobile-bar">
+  <a href="#main">K. EWING</a>
+  <button type="button" class="fab-menu-toggle" id="fabMenuToggle" aria-expanded="false" aria-controls="fabMobileMenu">Menu</button>
+</div>
+<nav class="fab-mobile-menu" id="fabMobileMenu" aria-label="Mobile">
+  <a href="#work">Work</a>
+  <a href="#process">Process</a>
+  <a href="#about">About</a>
+  <a href="#workbench">Workbench</a>
+  <a href="#contact">Contact</a>
+</nav>
+
+<main id="main">
+
+<!-- ───────────── Featured artwork (hero) ───────────── -->
+<section class="fab-hero" aria-label="Featured artwork">
+  <div class="fab-hero__media">
+    <img src="../images/workbench/majin-buu-full.jpg" alt="A large 3D-printed Majin Buu figure, airbrushed pink and white, standing in a garage workshop." loading="eager">
+  </div>
+  <div class="fab-hero__scrim" aria-hidden="true"></div>
+  <div class="fab-hero__body">
+    <p class="fab-kicker">Featured — currently on the table</p>
+    <h1 class="fab-h1">Majin Buu.<br>Four feet of 3D&nbsp;printed sculpture.</h1>
+    <p class="fab-dek">Three weeks of printing. Over five months of sanding, finishing, and painting. <a href="../fabrication/majin-buu/" class="fab-btn fab-btn--solid" style="margin-top:4px">See the full build →</a></p>
+    <p class="fab-hero__tag">This slot is meant to be swapped for whatever's currently the most finished or most interesting piece on hand.</p>
+  </div>
+</section>
+
+<!-- ───────────── Selected Work ───────────── -->
+<section class="fab-section" id="work" aria-labelledby="work-h">
+  <p class="fab-kicker">Selected Work</p>
+  <h2 id="work-h" class="fab-h2">Finished pieces, across mediums.</h2>
+  <p class="fab-dek">Not every project fits the same format -- some get a full documented build, others are best left as photography. Dedicated project pages are being added piece by piece; for now, most of these open full-size.</p>
+
+  <div class="fab-work-grid">
+    <div class="fab-work-item fab-work-item--a">
+      <a href="../fabrication/majin-buu/">
+        <figure><img src="../images/workbench/majin-buu-full.jpg" alt="A large 3D-printed Majin Buu figure, airbrushed pink and white, standing in a garage workshop." loading="lazy"></figure>
+        <div class="fab-work-cap"><h3>Majin Buu</h3><span>3D Printed · Painted</span></div>
+      </a>
+    </div>
+    <div class="fab-work-item fab-work-item--b">
+      <a href="../images/workbench/silver-skull.jpg">
+        <figure><img src="../images/workbench/silver-skull.jpg" alt="A 3D-printed skull painted metallic silver, sitting on a mossy weathered wooden beam." loading="lazy"></figure>
+        <div class="fab-work-cap"><h3>Silver Skull</h3><span>3D Printed · Painted</span></div>
+      </a>
+    </div>
+    <div class="fab-work-item fab-work-item--c">
+      <a href="../images/workbench/skull-moth-shadowbox.jpg">
+        <figure><img src="../images/workbench/skull-moth-shadowbox.jpg" alt="A black shadowbox holding a fanged white skull and a pinned cicada on carved driftwood, set in green and purple moss." loading="lazy"></figure>
+        <div class="fab-work-cap"><h3>Skull &amp; Moth Shadowbox</h3><span>Mixed Media</span></div>
+      </a>
+    </div>
+    <div class="fab-work-item fab-work-item--d">
+      <a href="../images/workbench/entomology-cicadas.jpg">
+        <figure><img src="../images/workbench/entomology-cicadas.jpg" alt="Three patterned cicada and lanternfly specimens pinned on linen in a black frame, on a paint-spattered table." loading="lazy"></figure>
+        <div class="fab-work-cap"><h3>Entomology: Cicadas</h3><span>Framed Specimen Display</span></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Process & Craftsmanship ───────────── -->
+<section class="fab-section" id="process" aria-labelledby="process-h">
+  <p class="fab-kicker">Process &amp; Craftsmanship</p>
+  <h2 id="process-h" class="fab-h2">From raw material to finished object.</h2>
+  <p class="fab-dek">Printing is the fast part. Most of the time on any piece goes into sanding, priming, painting, and the dozens of small fixes that don't show up in a finished photo.</p>
+
+  <div class="fab-work-grid" style="margin-top:clamp(28px,3vw,44px)">
+    <div class="fab-work-item fab-work-item--a">
+      <figure><img src="../images/workbench/skull-painting-process.jpg" alt="A life-size printed skull washed in wet red paint, pooling onto white paper on a cluttered desk." loading="lazy"></figure>
+      <div class="fab-work-cap"><h3>Painting, in progress</h3><span>Process</span></div>
+    </div>
+    <div class="fab-work-item fab-work-item--b">
+      <figure><img src="../images/workbench/mini-head-painting.jpg" alt="A hand holding a miniature sculpted head mid-paint, with Vallejo paint bottles and a palette behind it." loading="lazy"></figure>
+      <div class="fab-work-cap"><h3>Detail work</h3><span>Process</span></div>
+    </div>
+    <div class="fab-work-item fab-work-item--c">
+      <figure><img src="../images/workbench/prop-blade-print.jpg" alt="An unfinished 3D printed prop blade standing on a desk, unpainted sections still bare plastic, next to a comic poster and desk clutter." loading="lazy"></figure>
+      <div class="fab-work-cap"><h3>Fresh off the printer</h3><span>Process</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── About the Artist ───────────── -->
+<section class="fab-section" id="about" aria-labelledby="about-h">
+  <p class="fab-kicker">About the Artist</p>
+  <h2 id="about-h" class="fab-h2">Eight years of printing, sanding, and figuring it out.</h2>
+
+  <div class="fab-about-grid">
+    <div>
+      <!-- Working copy, provided by Krystyna -- treat as editable content, not permanent. -->
+      <p>I've spent the last eight years working with 3D printing and physical fabrication, creating sculptures, experimenting with materials, and figuring out how to turn digital ideas into physical objects.</p>
+      <p>My work involves everything from printing and assembling large-scale pieces to spending months sanding, refining, painting, and finishing them.</p>
+      <p>I'm interested in the relationship between art, technology, and the physical world, particularly when those things come together to create something strange, unexpected, or immersive.</p>
+      <p>I enjoy the process of making things just as much as I enjoy the finished result.</p>
+    </div>
+
+    <div>
+      <h3 id="technical-h" class="fab-h2" style="font-size:clamp(20px,2.2vw,28px);margin-bottom:16px">Technical Capabilities</h3>
+      <div class="fab-capabilities" aria-labelledby="technical-h">
+        <div class="fab-cap-item">FDM &amp; resin 3D printing</div>
+        <div class="fab-cap-item">Large-scale additive manufacturing</div>
+        <div class="fab-cap-item">Multi-part fabrication &amp; assembly</div>
+        <div class="fab-cap-item">Surface preparation</div>
+        <div class="fab-cap-item">Sanding &amp; finishing</div>
+        <div class="fab-cap-item">Painting &amp; detailing</div>
+        <div class="fab-cap-item">Equipment maintenance</div>
+        <div class="fab-cap-item">Mechanical troubleshooting</div>
+        <div class="fab-cap-item">Slicing &amp; print preparation</div>
+        <div class="fab-cap-item">Material experimentation</div>
+        <div class="fab-cap-item">Digital-to-physical production workflows</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Workbench teaser ───────────── -->
+<section class="fab-section" id="workbench" aria-labelledby="workbench-h">
+  <p class="fab-kicker">Workbench</p>
+  <h2 id="workbench-h" class="fab-h2">What's currently in progress.</h2>
+  <div class="fab-bench-card">
+    <p>Ongoing projects, experiments, material tests, and unfinished pieces -- not everything here is a finished, formal case study. This also includes future directions in progress: illuminated specimens, oddities, dioramas, UV-reactive materials, and lighting/electronics work.</p>
+    <a class="fab-btn fab-btn--outline" href="workbench/">Open the Workbench →</a>
+  </div>
+</section>
+
+<!-- ───────────── Contact ───────────── -->
+<section class="fab-section" id="contact" aria-labelledby="contact-h">
+  <p class="fab-kicker">Contact</p>
+  <h2 id="contact-h" class="fab-h2">Employment, collaborations, exhibitions.</h2>
+  <div class="fab-contact">
+    <a class="fab-bigkey" href="mailto:hello@krystynaewing.com?cc=krystyna.d.l.ewing@gmail.com">hello@krystynaewing.com</a>
+    <!-- No separate fabrication resume exists yet -- pointed at the same resume
+         until a dedicated one is provided. Flagged in the project summary. -->
+    <a class="fab-btn fab-btn--solid" href="../files/Krystyna-Ewing-Resume.pdf" download="Krystyna-Ewing-Resume.pdf">Download Résumé ↓</a>
+  </div>
+</section>
+
+</main>
+
+<footer class="fab-foot">
+  <span>© 2026 Krystyna Ewing</span>
+  <a href="../ux/">UX &amp; Digital Design →</a>
+  <a href="../index.html">krystynaewing.com</a>
+</footer>
+
+<script src="fabrication.js"></script>
+</body>
+</html>
