@@ -138,7 +138,7 @@ export function buildInterface(root, navState) {
         // Anchored by its LEFT edge at the node (plus a small gap), not
         // centered on it -- the bar extends away from the chain the way
         // the reference's menu bars extend from their connector beads.
-        b.style.transform = `translate(${(x + 10).toFixed(1)}px, ${y.toFixed(1)}px) translate(0, -50%)`;
+        b.style.transform = `translate(${(x + 6).toFixed(1)}px, ${y.toFixed(1)}px) translate(0, -50%)`;
       });
     },
   };

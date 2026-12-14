@@ -24,21 +24,22 @@ html, body { margin: 0; background: var(--bg); }
 #fabMenuLayer { position: absolute; inset: 0; pointer-events: none; }
 .fab-scene-node {
   position: absolute; left: 0; top: 0; pointer-events: auto;
-  display: inline-flex; align-items: center; min-height: 54px; width: min(34vw, 460px);
-  padding: 0 28px; justify-content: flex-start;
-  background: linear-gradient(90deg, var(--ch-lo) 0%, var(--ch-1) 100%);
-  color: var(--accent-hi); border: 1px solid rgba(var(--accent-rgb), .4);
-  border-radius: 0 27px 27px 0;
-  font: 700 13px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase;
+  display: inline-flex; align-items: center; height: 42px; width: min(32vw, 580px);
+  padding: 0 20px 0 16px; justify-content: flex-start;
+  background: linear-gradient(90deg, rgba(10,20,8,.85) 0%, rgba(20,40,14,.7) 100%);
+  color: var(--accent-hi, #f3ffb0); border: 1px solid rgba(158, 209, 50, .45);
+  border-left: 2px solid rgba(158, 209, 50, .7);
+  clip-path: polygon(0 0, 90% 0, 100% 22%, 100% 78%, 90% 100%, 0 100%);
+  font: 700 15px/1 var(--f-mono); letter-spacing: .04em; text-transform: uppercase;
   white-space: nowrap; cursor: pointer;
   transition: color .2s ease, border-color .2s ease, background .2s ease;
 }
-.fab-scene-node:hover, .fab-scene-node:focus-visible { color: var(--accent-hi); border-color: var(--accent); }
+.fab-scene-node:hover, .fab-scene-node:focus-visible { color: #ffffff; border-color: rgba(158,209,50,.8); }
 .fab-scene-node.is-active {
-  color: var(--on-accent);
-  background: linear-gradient(90deg, var(--accent), var(--accent-hi));
-  border-color: var(--accent);
-  box-shadow: 0 0 36px -4px rgba(var(--accent-rgb), .8);
+  color: #16260c;
+  background: linear-gradient(90deg, #9ed132, #f3ffb0);
+  border-color: #f3ffb0;
+  box-shadow: 0 0 22px -4px rgba(158, 209, 50, .7);
 }
 .fab-scene-node:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 

@@ -24,8 +24,12 @@ export function buildPostFX(renderer, scene, camera, width, height) {
   const composer = new EffectComposer(renderer, renderTarget);
   composer.addPass(new RenderPass(scene, camera));
 
-  const BASE_STRENGTH = 0.55;
-  const bloom = new UnrealBloomPass(new THREE.Vector2(width, height), BASE_STRENGTH, 0.4, 0.55);
+  // Deliberately restrained for this fidelity pass -- the brief
+  // explicitly rejects "oversized bloom effects" standing in for real
+  // internal illumination (the object's own emissive materials + core
+  // light do that work; this only softens edges slightly).
+  const BASE_STRENGTH = 0.25;
+  const bloom = new UnrealBloomPass(new THREE.Vector2(width, height), BASE_STRENGTH, 0.3, 0.7);
   composer.addPass(bloom);
 
   return {

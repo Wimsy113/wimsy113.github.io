@@ -1,41 +1,26 @@
 /* =====================================================================
    LIGHTING
-   A restrained three-point-ish rig using the homepage's own accent
-   color as the rim light, so reflections on the central object read as
-   "this site's lime," not a generic studio HDRI.
+   Deliberately minimal external lighting for this pass: the central
+   object's glow comes from its own internal light + emissive materials
+   (built in central-object.js), not from an external key light creating
+   a specular highlight on its surface -- the brief is explicit that the
+   illumination must read as originating from within the object.
    ===================================================================== */
 import * as THREE from '../../vendor/three/three.module.min.js';
 
 export function buildLighting(scene, tokens) {
-  const ambient = new THREE.AmbientLight(tokens.ch2, 0.9);
+  const ambient = new THREE.AmbientLight(tokens.ch2, 0.7);
   scene.add(ambient);
 
-  const key = new THREE.PointLight(tokens.ink, 9, 20, 2);
-  key.position.set(-2.8, 3, 4);
-  scene.add(key);
-
-  const rim = new THREE.PointLight(tokens.accent, 2.2, 14, 2);
-  rim.position.set(-4.4, -1.2, -2);
-  scene.add(rim);
-
-  const fill = new THREE.PointLight(tokens.chHi, 1.6, 20, 2);
-  fill.position.set(2, -2, 4);
+  // A very soft, dim fill so the nodes/environment aren't pure silhouette
+  // -- not aimed to create a visible highlight on the central object.
+  const fill = new THREE.PointLight(tokens.accent, 0.6, 24, 2);
+  fill.position.set(4, 3, 8);
   scene.add(fill);
 
   return {
-    ambient, key, rim, fill,
-    /** Subtle, selection-driven response: the rim brightens briefly. */
-    pulseRim(strength = 1) {
-      rim.userData.pulse = strength;
-    },
-    update(dt) {
-      if (rim.userData.pulse) {
-        rim.intensity = THREE.MathUtils.lerp(rim.intensity, 4 + rim.userData.pulse * 3, Math.min(1, dt * 4));
-        rim.userData.pulse *= 0.9;
-        if (rim.userData.pulse < 0.01) rim.userData.pulse = 0;
-      } else {
-        rim.intensity = THREE.MathUtils.lerp(rim.intensity, 4, Math.min(1, dt * 2));
-      }
-    },
+    ambient, fill,
+    pulseRim() {},
+    update() {},
   };
 }

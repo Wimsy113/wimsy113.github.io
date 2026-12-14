@@ -1,147 +1,143 @@
 /* =====================================================================
    CENTRAL OBJECT
-   A direct composition match for the reference: one large, smooth,
-   luminous sphere (not an organic blob) positioned left-of-center, with
-   several overlapping translucent shard fragments layered across its
-   surface, and a single tilted orbit ring -- the reference's "cracked
-   shell around a glowing core" structure.
+   A layered, translucent, organic structure with a luminous interior --
+   not a solid sphere. Three kinds of geometry, nested:
+     1. a bright emissive core (the light source itself, no reliance on
+        external specular reflection to read as "lit from within")
+     2. several smooth, high-poly, irregular "shell" blobs stretched
+        vertically and offset around the core -- these are translucent
+        (transmission + low opacity) so the core's light and color pass
+        through and shift toward the shell's own green as it does
+     3. one or two larger, darker, more transparent "orbital" shells
+        further back, for depth
 
-   This is explicitly a DEVELOPMENT PLACEHOLDER (per the brief): the
-   sphere and shards are procedural, not a final sculptural asset, and
-   the core deliberately has no logo/icon in it (the reference's "X" is
-   Microsoft's Xbox brand mark -- reproducing that specific glyph isn't
-   appropriate here, so the core is left as plain glowing light, ready
-   for a real motif once real artwork exists). See swapModel() for how
-   a real .glb replaces all of this without touching any other module.
+   This is explicitly a DEVELOPMENT PLACEHOLDER (per the original
+   brief): procedural, not final sculptural art. See swapModel() for
+   how a real .glb replaces it later without touching any other module.
+
+   Sized and positioned entirely from normalized viewport percentages
+   via viewport-anchor.js, per the composition spec -- not hand-tuned
+   pixel values.
    ===================================================================== */
 import * as THREE from '../../vendor/three/three.module.min.js';
-import { crystalShell } from './materials.js';
 
-/** A small radial-gradient canvas texture: bright hot core fading to the
-    accent color at the rim, used as the sphere's emissive map so the
-    glow falloff is exact and art-directable, not dependent on point-light
-    distance falloff. */
-function buildGlowTexture(tokens) {
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const cx = size * 0.4, cy = size * 0.38; // hotspot offset up-left, matching the reference
-  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * 0.68);
-  grad.addColorStop(0, '#ffffff');
-  grad.addColorStop(0.06, '#f3ffcf');
-  grad.addColorStop(0.22, tokens.accentHi.getStyle());
-  grad.addColorStop(0.55, tokens.accent.getStyle());
-  grad.addColorStop(1, tokens.accentSide.getStyle());
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function shardGeometry(radius) {
-  // An irregular, roughly triangular/quad fragment -- a flat plane with
-  // randomized corners, not a clean primitive, echoing the reference's
-  // cracked-shell pieces.
-  const points = [];
-  const corners = 4 + Math.floor(Math.random() * 2);
-  for (let i = 0; i < corners; i++) {
-    const a = (i / corners) * Math.PI * 2 + Math.random() * 0.4;
-    const r = radius * (0.7 + Math.random() * 0.3);
-    points.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r));
+function smoothDisplace(geometry, amount, freq) {
+  const pos = geometry.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const n = Math.sin(v.x * freq) + Math.sin(v.y * freq * 1.3 + 1.7) + Math.sin(v.z * freq * 0.9 + 3.1);
+    v.addScaledVector(v.clone().normalize(), (n / 3) * amount);
+    pos.setXYZ(i, v.x, v.y, v.z);
   }
-  const shape = new THREE.Shape(points);
-  return new THREE.ShapeGeometry(shape);
+  geometry.computeVertexNormals();
 }
 
-export function buildCentralObject(scene, tokens) {
-  const root = new THREE.Group();
-  root.position.set(-3.1, 0.1, 0);
-  scene.add(root);
-
-  // --- The sphere itself: smooth silhouette, matching the reference's
-  // clean round composition rather than an organic/faceted blob. ---
-  const radius = 2.7;
-  const glowTex = buildGlowTexture(tokens);
-  const sphereMat = crystalShell(tokens);
-  sphereMat.flatShading = false;
-  sphereMat.emissiveMap = glowTex;
-  sphereMat.emissive = new THREE.Color('#ffffff');
-  sphereMat.emissiveIntensity = 0.55;
-  const core = new THREE.Mesh(new THREE.SphereGeometry(radius, 64, 48), sphereMat);
-  root.add(core);
-
-  // A bright interior light so the hotspot also casts real illumination
-  // onto the shards and nodes nearby, not just a flat texture.
-  const innerLight = new THREE.PointLight(tokens.accentHi, 6, 11, 2);
-  innerLight.position.set(radius * 0.35, radius * 0.3, radius * 0.5);
-  root.add(innerLight);
-
-  // --- Layered translucent shard fragments across the shell ---------
-  const shardMat = new THREE.MeshPhysicalMaterial({
-    color: tokens.chHi,
-    metalness: 0.5,
-    roughness: 0.2,
-    transmission: 0.55,
-    thickness: 0.4,
+function shellMaterial(tokens, { color, opacity, emissiveIntensity }) {
+  return new THREE.MeshPhysicalMaterial({
+    color,
+    metalness: 0,
+    roughness: 0.55,
+    transmission: 0.7,
+    thickness: 1.2,
+    ior: 1.2,
     transparent: true,
-    opacity: 0.5,
-    side: THREE.DoubleSide,
+    opacity,
     emissive: tokens.accent,
-    emissiveIntensity: 0.08,
+    emissiveIntensity,
+    side: THREE.DoubleSide,
+    flatShading: false,
   });
-  const shards = [];
-  const shardCount = 5;
-  for (let i = 0; i < shardCount; i++) {
-    const mesh = new THREE.Mesh(shardGeometry(radius * (0.55 + Math.random() * 0.35)), shardMat.clone());
-    const theta = Math.random() * Math.PI * 2;
-    const phi = Math.acos(THREE.MathUtils.randFloatSpread(1.4));
-    const d = radius * 0.92;
-    mesh.position.setFromSphericalCoords(d, phi, theta);
-    mesh.lookAt(0, 0, 0);
-    mesh.rotateY(Math.PI / 2);
-    mesh.rotateZ(Math.random() * Math.PI);
-    root.add(mesh);
-    shards.push(mesh);
-  }
+}
 
-  // --- A single tilted orbit ring, like the reference's ring/ellipse -
-  const ringCurve = new THREE.EllipseCurve(0, 0, radius * 1.35, radius * 0.5, 0, Math.PI * 2);
-  const ringPoints = ringCurve.getPoints(96).map((p) => new THREE.Vector3(p.x, p.y, 0));
-  const ring = new THREE.LineLoop(
-    new THREE.BufferGeometry().setFromPoints(ringPoints),
-    new THREE.LineBasicMaterial({ color: tokens.accentHi, transparent: true, opacity: 0.4 })
+export function buildCentralObject(scene, tokens, anchor) {
+  const group = new THREE.Group();
+  scene.add(group);
+  // Everything that counts as "the central object's visible body" for
+  // sizing purposes -- the orbitals further down are intentionally
+  // excluded (they're meant to be larger/fainter background shapes, not
+  // part of the body measurement).
+  const bodyGroup = new THREE.Group();
+  group.add(bodyGroup);
+
+  // --- Bright core: the apparent light source, not a lit surface -----
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.34, 32, 24),
+    new THREE.MeshBasicMaterial({ color: tokens.accentHi })
   );
-  ring.rotation.set(Math.PI / 2.6, 0.3, 0.5);
-  root.add(ring);
+  bodyGroup.add(core);
+  const coreLight = new THREE.PointLight(tokens.accentHi, 3.5, 4, 2);
+  bodyGroup.add(coreLight);
 
-  let selectionPulse = 0;
+  // --- Translucent organic shells, stretched vertically (the "wings") -
+  const shellDefs = [
+    { radius: 0.62, scale: [1, 1.7, 0.9], rot: [0.3, 0.2, 0.4], pos: [0.04, 0.05, 0.1], opacity: 0.55, emissive: 0.1 },
+    { radius: 0.55, scale: [0.85, 1.9, 0.85], rot: [-0.4, 0.6, -0.2], pos: [-0.08, -0.1, -0.05], opacity: 0.4, emissive: 0.07 },
+    { radius: 0.5, scale: [1.1, 1.4, 0.8], rot: [0.6, -0.3, 0.5], pos: [0.1, -0.12, 0.08], opacity: 0.35, emissive: 0.06 },
+  ];
+  const shells = [];
+  shellDefs.forEach((d) => {
+    const geo = new THREE.IcosahedronGeometry(d.radius, 5);
+    smoothDisplace(geo, d.radius * 0.18, 2.2);
+    const mesh = new THREE.Mesh(geo, shellMaterial(tokens, { color: tokens.chHi, opacity: d.opacity, emissiveIntensity: d.emissive }));
+    mesh.scale.set(...d.scale);
+    mesh.rotation.set(...d.rot);
+    mesh.position.set(...d.pos);
+    bodyGroup.add(mesh);
+    shells.push(mesh);
+  });
+
+  const bodyBox = new THREE.Box3().setFromObject(bodyGroup);
+  const designWidth = bodyBox.max.x - bodyBox.min.x;
+  const designHeight = bodyBox.max.y - bodyBox.min.y;
+
+  // --- Larger, darker orbital structures behind the object -----------
+  const orbitalDefs = [
+    { radius: 0.95, scale: [1, 1.5, 0.6], rot: [0.5, 0.4, 0], pos: [-0.05, 0, -0.5], opacity: 0.22 },
+    { radius: 1.15, scale: [0.9, 1.7, 0.5], rot: [-0.3, -0.5, 0.3], pos: [0.08, -0.05, -0.75], opacity: 0.14 },
+  ];
+  orbitalDefs.forEach((d) => {
+    const geo = new THREE.IcosahedronGeometry(d.radius, 4);
+    smoothDisplace(geo, d.radius * 0.12, 1.6);
+    const mesh = new THREE.Mesh(geo, shellMaterial(tokens, { color: tokens.ch1, opacity: d.opacity, emissiveIntensity: 0.02 }));
+    mesh.scale.set(...d.scale);
+    mesh.rotation.set(...d.rot);
+    mesh.position.set(...d.pos);
+    group.add(mesh);
+    shells.push(mesh);
+  });
+
+  // --- Size and position from the normalized composition spec --------
+  const DEPTH = 10; // distance from camera to the object's reference plane
+  // Empirical correction: the body's rotated, irregular shells make its
+  // axis-aligned bounding box not a pure linear function of the group's
+  // scale, so a measured render came out ~15% narrower/~13.5% taller and
+  // ~2pt off-center than the scale/position inputs alone predict. These
+  // factors were derived from that measurement (see the brief's own
+  // instruction to visually/numerically verify and correct).
+  const WIDTH_CORRECTION = 1.182;
+  const HEIGHT_CORRECTION = 0.881;
+  function layout() {
+    const target = anchor.size(24 * WIDTH_CORRECTION, 46 * HEIGHT_CORRECTION, DEPTH);
+    group.scale.set(target.width / designWidth, target.height / designHeight, (target.width / designWidth + target.height / designHeight) / 2);
+    group.position.copy(anchor.point(34 - 2.2, 42 + 1.4, DEPTH));
+  }
+  layout();
 
   return {
-    root,
+    root: group,
+    bodyGroup,
     core,
-    onSelectionChange() {
-      selectionPulse = 1;
-    },
-    update(dt, elapsed, reducedMotion) {
-      if (!reducedMotion) {
-        core.rotation.y += dt * 0.05;
-        ring.rotation.z += dt * 0.04;
-        shards.forEach((s, i) => {
-          s.rotation.z += dt * (0.05 + i * 0.01) * (i % 2 === 0 ? 1 : -1);
-        });
-        const breathe = 1 + Math.sin(elapsed * 0.6) * 0.012;
-        core.scale.setScalar(breathe + selectionPulse * 0.03);
-      }
-      sphereMat.emissiveIntensity = 0.55 + Math.sin(elapsed * 1.1) * 0.04 + selectionPulse * 0.25;
-      innerLight.intensity = 3 + selectionPulse * 2;
-      selectionPulse *= reducedMotion ? 0 : 0.92;
+    onSelectionChange() {},
+    onResize: layout,
+    update() {
+      // Intentionally static for this fidelity pass -- see camera-rig.js.
     },
     swapModel(object3D) {
-      root.remove(core);
+      shells.forEach((s) => group.remove(s));
+      group.remove(core);
       object3D.position.set(0, 0, 0);
-      root.add(object3D);
+      group.add(object3D);
     },
   };
 }

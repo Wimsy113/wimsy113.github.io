@@ -7,12 +7,16 @@
    testable in isolation.
    ===================================================================== */
 import * as THREE from '../../vendor/three/three.module.min.js';
-import { readTokens } from './tokens.js';
+// TEMPORARY: this fidelity pass reproduces the reference's own colors
+// (ref-palette.js), not the homepage's. Swap this one import for
+// tokens.js to re-skin once the composition itself is approved.
+import { readTokens } from './ref-palette.js';
 import { buildEnvironment } from './environment.js';
 import { buildCentralObject } from './central-object.js';
 import { buildMenuNodes } from './menu-nodes.js';
 import { buildLighting } from './lighting.js';
 import { buildCameraRig } from './camera-rig.js';
+import { createViewportAnchor } from './viewport-anchor.js';
 import { createClock } from './animation.js';
 import { createNavState } from './nav-state.js';
 import { buildInterface } from './interface.js';
@@ -40,10 +44,11 @@ function init() {
   const scene = new THREE.Scene();
   const clock = createClock();
   const cameraRig = buildCameraRig(canvasHost.clientWidth / canvasHost.clientHeight);
+  const anchor = createViewportAnchor(cameraRig.camera);
   const lighting = buildLighting(scene, tokens);
-  const environment = buildEnvironment(scene, tokens, { reducedMotion: clock.isReducedMotion });
-  const centralObject = buildCentralObject(scene, tokens);
-  const menuNodes = buildMenuNodes(scene, tokens, centralObject.root, NAV_ITEMS.length);
+  const environment = buildEnvironment(scene, tokens);
+  const centralObject = buildCentralObject(scene, tokens, anchor);
+  const menuNodes = buildMenuNodes(scene, tokens, centralObject.root, NAV_ITEMS.length, anchor);
   const postfx = buildPostFX(renderer, scene, cameraRig.camera, canvasHost.clientWidth, canvasHost.clientHeight);
 
   loadModel(MODEL_PATHS.centralObject).then((obj) => {
@@ -59,7 +64,7 @@ function init() {
     cameraRig.setMode(state.mode === 'menu' ? 'menu' : state.mode);
     centralObject.onSelectionChange();
     lighting.pulseRim(1);
-    postfx.pulse(0.6);
+    postfx.pulse(0.15);
   });
 
   function resize() {
@@ -68,6 +73,11 @@ function init() {
     renderer.setSize(w, h);
     postfx.setSize(w, h);
     cameraRig.onResize(w / h);
+    // Recompute percentage-anchored positions/sizes for the new aspect --
+    // this is what keeps the composition's proportions correct as the
+    // viewport changes, per the spec.
+    centralObject.onResize();
+    menuNodes.onResize();
   }
   resize();
   window.addEventListener('resize', resize);
@@ -89,6 +99,42 @@ function init() {
     }
     postfx.render();
   });
+
+  // Debug-only hook for measuring the rendered composition against the
+  // spec's normalized percentages; harmless to leave in, reads nothing
+  // back from the page.
+  function worldToPct(v) {
+    const p = v.clone().project(cameraRig.camera);
+    return { x: (p.x * 0.5 + 0.5) * 100, y: (1 - (p.y * 0.5 + 0.5)) * 100 };
+  }
+  window.__fabDebug = {
+    measure() {
+      const box = new THREE.Box3().setFromObject(centralObject.bodyGroup);
+      const corners = [
+        new THREE.Vector3(box.min.x, box.min.y, box.min.z),
+        new THREE.Vector3(box.max.x, box.max.y, box.max.z),
+        new THREE.Vector3(box.min.x, box.max.y, box.min.z),
+        new THREE.Vector3(box.max.x, box.min.y, box.max.z),
+      ].map(worldToPct);
+      const xs = corners.map((c) => c.x), ys = corners.map((c) => c.y);
+      const objectBox = { xMin: Math.min(...xs), xMax: Math.max(...xs), yMin: Math.min(...ys), yMax: Math.max(...ys) };
+      const nodes = menuNodes.nodes.map((n, i) => {
+        const pos = new THREE.Vector3();
+        n.node.getWorldPosition(pos);
+        return { i, ...worldToPct(pos) };
+      });
+      return {
+        object: {
+          ...objectBox,
+          widthPct: objectBox.xMax - objectBox.xMin,
+          heightPct: objectBox.yMax - objectBox.yMin,
+          centerXPct: (objectBox.xMin + objectBox.xMax) / 2,
+          centerYPct: (objectBox.yMin + objectBox.yMax) / 2,
+        },
+        nodes,
+      };
+    },
+  };
 
   window.addEventListener('pagehide', () => {
     clock.stop();
