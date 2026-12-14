@@ -14,6 +14,7 @@ html, body { margin: 0; background: var(--bg); }
   display: block; position: fixed; inset: 0; background: var(--bg); color: var(--ink);
   font-family: var(--f-body); overflow-y: auto;
 }
+#fabRefExact { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 #fabCanvasHost { position: absolute; inset: 0; }
 #fabCanvasHost canvas { display: block; width: 100%; height: 100%; }
 
