@@ -17,26 +17,42 @@
 import * as THREE from '../../vendor/three/three.module.min.js';
 
 function roundRectBlobPath(ctx, cx, cy, r, seed) {
-  // An irregular, soft organic silhouette -- not a perfect circle --
-  // built from a ring of points perturbed by a fixed seed so it's
-  // consistent across resizes but still looks hand-drawn.
-  const points = 10;
+  // The reference's core is a smooth, essentially round sphere -- not a
+  // lumpy blob. Perturbation here is subtle (barely-there surface
+  // variation), not a jagged silhouette.
+  const points = 24;
   ctx.beginPath();
   for (let i = 0; i <= points; i++) {
     const a = (i / points) * Math.PI * 2;
-    const n = Math.sin(a * 2.3 + seed) * 0.12 + Math.sin(a * 3.7 + seed * 1.7) * 0.08;
+    const n = Math.sin(a * 2.3 + seed) * 0.025 + Math.sin(a * 3.7 + seed * 1.7) * 0.015;
     const rr = r * (1 + n);
     const x = cx + Math.cos(a) * rr;
-    const y = cy + Math.sin(a) * rr * 1.15; // slightly taller than wide, like the reference's wings
+    const y = cy + Math.sin(a) * rr * 1.03;
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   }
   ctx.closePath();
 }
 
-/** Paints one translucent organic "shell" layer: a soft-edged irregular
-    blob with a gradient from a lighter highlight toward darker, more
-    saturated edges -- the look of backlit, layered glass/resin. */
-function paintShell(size, { seed, hiColor, loColor, loHex, blur, alpha }) {
+function shardPolygonPath(ctx, cx, cy, r, seed) {
+  // A flat, angular 5-6 sided shape -- a glass-shard silhouette, not a
+  // rounded blob -- echoing the reference's cracked-shell wing pieces.
+  const corners = 5 + Math.floor((Math.sin(seed * 7) + 1) * 1.5);
+  ctx.beginPath();
+  for (let i = 0; i < corners; i++) {
+    const a = (i / corners) * Math.PI * 2 + seed;
+    const rr = r * (0.75 + 0.35 * Math.sin(seed * 3 + i * 1.7));
+    const x = cx + Math.cos(a) * rr;
+    const y = cy + Math.sin(a) * rr;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+/** Paints one translucent "shell" layer: a gradient from a lighter
+    highlight toward darker, more saturated edges -- the look of
+    backlit, layered glass/resin. `shape` picks round-core vs angular-
+    shard silhouette. */
+function paintShell(size, { seed, hiColor, loColor, loHex, blur, alpha, shape }) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d');
@@ -45,7 +61,7 @@ function paintShell(size, { seed, hiColor, loColor, loHex, blur, alpha }) {
   // Hard-edged silhouette first (defined boundary, like the reference's
   // actual shell edge), then a much lighter blur just to soften that
   // edge slightly -- not to dissolve the whole shape into fog.
-  roundRectBlobPath(ctx, cx, cy, r, seed);
+  (shape === 'shard' ? shardPolygonPath : roundRectBlobPath)(ctx, cx, cy, r, seed);
   ctx.save();
   ctx.clip();
   ctx.filter = `blur(${blur}px)`;
@@ -125,33 +141,78 @@ export function buildCentralObject(scene, tokens, anchor) {
   });
 
   // --- The layered translucent shells themselves (the visible "body") -
+  // Darker "lo" stops than before (near-black-green, not mid-green) --
+  // this is what creates the light-to-dark value contrast that reads as
+  // "a lit sphere" instead of a flat-colored shape.
   const shellDefs = [
-    { seed: 0.4, scale: 1.25, pos: [0.05, 0.08, 0.15], alpha: 0.85, hi: 'accentHi', lo: 'accent' },
-    { seed: 2.6, scale: 1.1, pos: [-0.12, -0.1, 0.3], alpha: 0.7, hi: 'accent', lo: 'accentSide' },
-    { seed: 5.2, scale: 0.95, pos: [0.1, -0.18, 0.45], alpha: 0.65, hi: 'accent', lo: 'chHi' },
+    { seed: 0.4, scale: 1.0, pos: [0.02, 0.03, 0.15], alpha: 0.95, hi: 'accentHi', lo: 'accent' },
+  ];
+  // Flatter, more angular "shard" overlays -- distinct from the smooth
+  // round core above, echoing the reference's cracked-glass wing pieces
+  // without distorting the core's own silhouette.
+  const shardDefs = [
+    { seed: 1.8, scale: 0.55, pos: [0.22, 0.08, 0.3], rot: 0.3, alpha: 0.5, hi: 'accent', lo: 'accentSide' },
+    { seed: 3.9, scale: 0.45, pos: [-0.2, -0.1, 0.25], rot: -0.4, alpha: 0.45, hi: 'accent', lo: 'accentSide' },
+    { seed: 6.1, scale: 0.4, pos: [0.04, -0.24, 0.35], rot: 0.15, alpha: 0.4, hi: 'accentSide', lo: 'ch1' },
   ];
   const shells = shellDefs.map((d) => {
     const tex = paintShell(512, {
-      seed: d.seed, blur: 4, alpha: d.alpha,
+      seed: d.seed, blur: 5, alpha: d.alpha, shape: 'round',
       hiColor: colorToCss(d.hi, 0.95),
-      loColor: colorToCss(d.lo, 0.8),
+      loColor: colorToCss(d.lo, 0.9),
       loHex: CSS_HEX[d.lo],
     });
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-    sprite.scale.set(d.scale, d.scale * 1.2, 1);
+    sprite.scale.set(d.scale, d.scale * 1.03, 1);
     sprite.position.set(...d.pos);
     bodyGroup.add(sprite);
     return sprite;
   });
 
-  // --- Bright core, additively blended on top -------------------------
+  const shards = shardDefs.map((d) => {
+    const tex = paintShell(512, {
+      seed: d.seed, blur: 3, alpha: d.alpha, shape: 'shard',
+      hiColor: colorToCss(d.hi, 0.85),
+      loColor: colorToCss(d.lo, 0.7),
+      loHex: CSS_HEX[d.lo],
+    });
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, rotation: d.rot }));
+    sprite.scale.set(d.scale, d.scale, 1);
+    sprite.position.set(...d.pos);
+    bodyGroup.add(sprite);
+    return sprite;
+  });
+
+  // --- Bright core (soft glow), additively blended --------------------
+  // Positioned upper-left within the form, not dead-center -- matching
+  // the reference's off-center hotspot, which is itself part of what
+  // sells "lit sphere" rather than "glowing blob."
   const coreTex = paintCore(512);
   const core = new THREE.Sprite(new THREE.SpriteMaterial({
     map: coreTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   }));
-  core.scale.set(0.55, 0.55, 1);
-  core.position.set(0.02, 0.04, 0.5);
+  core.scale.set(0.5, 0.5, 1);
+  core.position.set(-0.07, 0.09, 0.5);
   bodyGroup.add(core);
+
+  // --- Sharp specular highlight -- a small, crisp, separate glint, not
+  // part of the soft core glow. This single detail is what makes a
+  // surface read as "glossy" rather than "painted."
+  const specCanvas = document.createElement('canvas');
+  specCanvas.width = specCanvas.height = 128;
+  const specCtx = specCanvas.getContext('2d');
+  const sg = specCtx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  sg.addColorStop(0, 'rgba(255,255,255,1)');
+  sg.addColorStop(0.35, 'rgba(255,255,255,0.6)');
+  sg.addColorStop(1, 'rgba(255,255,255,0)');
+  specCtx.fillStyle = sg;
+  specCtx.fillRect(0, 0, 128, 128);
+  const specular = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(specCanvas), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  }));
+  specular.scale.set(0.09, 0.09, 1);
+  specular.position.set(-0.1, 0.17, 0.52);
+  bodyGroup.add(specular);
 
   const coreLight = new THREE.PointLight(tokens.accentHi, 2.5, 5, 2);
   coreLight.position.copy(core.position);
@@ -183,7 +244,7 @@ export function buildCentralObject(scene, tokens, anchor) {
     onResize: layout,
     update(dt, elapsed, reducedMotion) {
       if (!reducedMotion) {
-        [...shells, ...orbitals].forEach((s, i) => {
+        [...shells, ...shards, ...orbitals].forEach((s, i) => {
           s.material.rotation += dt * (0.03 + i * 0.01) * (i % 2 === 0 ? 1 : -1);
         });
         const breathe = 1 + Math.sin(elapsed * 0.6) * 0.015 + selectionPulse * 0.03;
@@ -192,7 +253,7 @@ export function buildCentralObject(scene, tokens, anchor) {
       selectionPulse *= reducedMotion ? 0 : 0.9;
     },
     swapModel(object3D) {
-      [...shells, ...orbitals].forEach((s) => group.remove(s));
+      [...shells, ...shards, ...orbitals].forEach((s) => group.remove(s));
       bodyGroup.remove(core);
       object3D.position.set(0, 0, 0);
       group.add(object3D);
