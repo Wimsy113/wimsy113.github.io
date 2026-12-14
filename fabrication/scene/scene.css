@@ -24,17 +24,21 @@ html, body { margin: 0; background: var(--bg); }
 #fabMenuLayer { position: absolute; inset: 0; pointer-events: none; }
 .fab-scene-node {
   position: absolute; left: 0; top: 0; pointer-events: auto;
-  display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px;
-  background: linear-gradient(180deg, var(--ch-1), var(--ch-2));
-  color: var(--muted); border: 1px solid var(--line); border-radius: 3px;
-  font: 700 11px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase;
-  white-space: nowrap; cursor: pointer; box-shadow: var(--drop);
+  display: inline-flex; align-items: center; min-height: 54px; width: min(34vw, 460px);
+  padding: 0 28px; justify-content: flex-start;
+  background: linear-gradient(90deg, var(--ch-lo) 0%, var(--ch-1) 100%);
+  color: var(--accent-hi); border: 1px solid rgba(var(--accent-rgb), .4);
+  border-radius: 0 27px 27px 0;
+  font: 700 13px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase;
+  white-space: nowrap; cursor: pointer;
   transition: color .2s ease, border-color .2s ease, background .2s ease;
 }
-.fab-scene-node:hover, .fab-scene-node:focus-visible { color: var(--ink); border-color: var(--line-strong); }
+.fab-scene-node:hover, .fab-scene-node:focus-visible { color: var(--accent-hi); border-color: var(--accent); }
 .fab-scene-node.is-active {
-  color: var(--on-accent); background: linear-gradient(180deg, var(--accent-hi), var(--accent));
-  border-color: var(--accent); box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 0 24px -4px rgba(var(--accent-rgb), .6);
+  color: var(--on-accent);
+  background: linear-gradient(90deg, var(--accent), var(--accent-hi));
+  border-color: var(--accent);
+  box-shadow: 0 0 36px -4px rgba(var(--accent-rgb), .8);
 }
 .fab-scene-node:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
@@ -100,5 +104,5 @@ html, body { margin: 0; background: var(--bg); }
 @media (max-width: 720px) {
   #fabProjectsPanel, #fabInfoPanel { width: 100%; border-left: 0; }
   #fabMenuLayer { position: absolute; left: 0; right: 0; bottom: 0; top: auto; display: flex; flex-direction: column; gap: 6px; padding: 10px; background: linear-gradient(0deg, var(--bg) 60%, transparent); }
-  .fab-scene-node { position: static !important; transform: none !important; width: 100%; justify-content: center; }
+  .fab-scene-node { position: static !important; transform: none !important; width: 100%; justify-content: center; border-radius: 4px; }
 }

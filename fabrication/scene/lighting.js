@@ -10,12 +10,12 @@ export function buildLighting(scene, tokens) {
   const ambient = new THREE.AmbientLight(tokens.ch2, 0.9);
   scene.add(ambient);
 
-  const key = new THREE.PointLight(tokens.ink, 6, 18, 2);
-  key.position.set(-2.4, 2.6, 3.2);
+  const key = new THREE.PointLight(tokens.ink, 9, 20, 2);
+  key.position.set(-2.8, 3, 4);
   scene.add(key);
 
-  const rim = new THREE.PointLight(tokens.accent, 4, 14, 2);
-  rim.position.set(-4, -1, -2);
+  const rim = new THREE.PointLight(tokens.accent, 2.2, 14, 2);
+  rim.position.set(-4.4, -1.2, -2);
   scene.add(rim);
 
   const fill = new THREE.PointLight(tokens.chHi, 1.6, 20, 2);

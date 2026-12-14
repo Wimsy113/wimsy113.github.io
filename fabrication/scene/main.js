@@ -18,6 +18,7 @@ import { createNavState } from './nav-state.js';
 import { buildInterface } from './interface.js';
 import { loadModel, MODEL_PATHS } from './asset-loader.js';
 import { supportsWebGL, renderFallback } from './fallback.js';
+import { buildPostFX } from './postfx.js';
 import { NAV_ITEMS } from './config.js';
 
 const root = document.getElementById('fabScene');
@@ -43,6 +44,7 @@ function init() {
   const environment = buildEnvironment(scene, tokens, { reducedMotion: clock.isReducedMotion });
   const centralObject = buildCentralObject(scene, tokens);
   const menuNodes = buildMenuNodes(scene, tokens, centralObject.root, NAV_ITEMS.length);
+  const postfx = buildPostFX(renderer, scene, cameraRig.camera, canvasHost.clientWidth, canvasHost.clientHeight);
 
   loadModel(MODEL_PATHS.centralObject).then((obj) => {
     if (obj) centralObject.swapModel(obj);
@@ -57,12 +59,14 @@ function init() {
     cameraRig.setMode(state.mode === 'menu' ? 'menu' : state.mode);
     centralObject.onSelectionChange();
     lighting.pulseRim(1);
+    postfx.pulse(0.6);
   });
 
   function resize() {
     const w = canvasHost.clientWidth;
     const h = canvasHost.clientHeight;
     renderer.setSize(w, h);
+    postfx.setSize(w, h);
     cameraRig.onResize(w / h);
   }
   resize();
@@ -79,14 +83,16 @@ function init() {
     menuNodes.update(dt, elapsed, reducedMotion);
     lighting.update(dt);
     cameraRig.update(dt, reducedMotion);
+    postfx.update(dt);
     if (navState.get().mode === 'menu') {
       ui.positionButtons(cameraRig.camera, canvasHost.clientWidth, canvasHost.clientHeight, menuNodes);
     }
-    renderer.render(scene, cameraRig.camera);
+    postfx.render();
   });
 
   window.addEventListener('pagehide', () => {
     clock.stop();
+    postfx.dispose();
     renderer.dispose();
   });
 }

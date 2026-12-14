@@ -21,6 +21,27 @@ export function liquidMetal(tokens, { color } = {}) {
   });
 }
 
+/** The central object's outer shell: a faceted, semi-translucent "crystal"
+    shell with the object's own glow visible through it -- metallic at the
+    edges, glass-like through the body. */
+export function crystalShell(tokens) {
+  return new THREE.MeshPhysicalMaterial({
+    color: tokens.chHi,
+    metalness: 0.6,
+    roughness: 0.15,
+    transmission: 0.3,
+    thickness: 1.1,
+    ior: 1.35,
+    clearcoat: 1,
+    clearcoatRoughness: 0.1,
+    transparent: true,
+    opacity: 0.92,
+    emissive: tokens.accent,
+    emissiveIntensity: 0.1,
+    flatShading: true, // faceted/crystalline, not a smooth sphere
+  });
+}
+
 export function darkChassis(tokens) {
   return new THREE.MeshStandardMaterial({
     color: tokens.ch1,

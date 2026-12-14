@@ -135,7 +135,10 @@ export function buildInterface(root, navState) {
         projected.project(camera);
         const x = (projected.x * 0.5 + 0.5) * width;
         const y = (-projected.y * 0.5 + 0.5) * height;
-        b.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+        // Anchored by its LEFT edge at the node (plus a small gap), not
+        // centered on it -- the bar extends away from the chain the way
+        // the reference's menu bars extend from their connector beads.
+        b.style.transform = `translate(${(x + 10).toFixed(1)}px, ${y.toFixed(1)}px) translate(0, -50%)`;
       });
     },
   };
