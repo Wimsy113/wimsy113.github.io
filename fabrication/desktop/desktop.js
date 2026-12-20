@@ -20,7 +20,6 @@
 
   var DOCK_ITEMS = [
     { kind: 'app', id: 'slicer', label: 'Slicer', icon: dockIcon('fab') },
-    { kind: 'link', id: 'ux', label: 'UX Portfolio', href: '../ux/', icon: dockIcon('ux') },
     { kind: 'sep' },
     { kind: 'trash', label: 'Trash', icon: dockIcon('trash') }
   ];
@@ -28,7 +27,6 @@
   function dockIcon(name) {
     var g = {
       fab: '<path d="M16 4l11 7v10l-11 7-11-7V11z" fill="url(#fdg1)"/><path d="M16 4v24M5 11l11 7 11-7" stroke="#050505" stroke-opacity=".45"/><circle cx="16" cy="16" r="2.6" fill="var(--fd-accent)"/><defs><linearGradient id="fdg1" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#eef2ea"/><stop offset="1" stop-color="#1b1d1a"/></linearGradient></defs>',
-      ux: '<rect x="5" y="5" width="22" height="22" rx="2" fill="url(#fdg2)"/><path d="M10 21l5-7 4 4 3-5 4 6" stroke="var(--fd-accent)" stroke-width="1.6" fill="none"/><defs><linearGradient id="fdg2" x1="0" y1="0" x2="27" y2="27"><stop stop-color="#c7cdc0"/><stop offset="1" stop-color="#1b1d1a"/></linearGradient></defs>',
       trash: '<path d="M9 9h14l-1.4 18a2 2 0 0 1-2 1.8H12.4a2 2 0 0 1-2-1.8L9 9z" fill="url(#fdg3)"/><path d="M7 9h18l-1 3H8z" fill="#454b46"/><path d="M13 5h6l1 2H12z" fill="#929b94"/><defs><linearGradient id="fdg3" x1="0" y1="0" x2="23" y2="28"><stop stop-color="#929b94"/><stop offset="1" stop-color="#20231f"/></linearGradient></defs>'
     };
     return '<svg viewBox="0 0 32 32" aria-hidden="true">' + g[name] + '</svg>';
@@ -96,7 +94,6 @@
     view: { label: 'View', items: null },
     go: {
       label: 'Go', items: [
-        { label: 'UX Portfolio', action: function () { window.location.href = '../ux/'; } },
         { label: 'krystynaewing.com', action: function () { window.location.href = '../index.html'; } }
       ]
     },
