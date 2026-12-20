@@ -32,13 +32,20 @@
   --fd-danger:          #c0392b;
   --fd-caution:         #c9a227;
 
-  /* liquid chrome: a specular metal gradient, not a flat gray */
-  --fd-grad-chrome: linear-gradient(155deg,#f2f5ef 0%,#c7cdc0 16%,#6e7268 36%,#24261f 54%,#8d927f 70%,#eef1e4 85%,#767a6c 100%);
-  --fd-grad-chrome-pressed: linear-gradient(155deg,#5a5d53 0%,#34362d 40%,#1a1b16 70%,#34362d 100%);
-  --fd-grad-panel:  linear-gradient(175deg,#1d1f19 0%,#141511 50%,#0a0b08 100%);
+  /* liquid chrome: a molten, multi-band specular metal -- like polished
+     mercury catching several light sources, not a single soft diagonal.
+     Pulled from the brief's own 90s/2000s media-player-skin references
+     (WinAmp/Sonique pods, the Xbox remote, liquid-metal album art). */
+  --fd-grad-chrome: linear-gradient(150deg,
+    #ffffff 0%, #e6ebdf 6%, #aab2a0 16%, #565a4d 27%, #121309 38%,
+    #3c4034 48%, #9aa38c 58%, #f2f6ea 66%, #bcc3ad 74%, #42453b 86%, #0c0d09 100%);
+  --fd-grad-chrome-pressed: linear-gradient(150deg,#3a3c33 0%,#1a1b16 35%,#0a0a07 60%,#26271f 100%);
+  --fd-grad-panel:  linear-gradient(180deg,#2b2d25 0%,#17180f 12%,#1d1f19 50%,#0a0b08 100%);
   --fd-grad-recess: linear-gradient(175deg,#000 0%,#0a0b08 55%,#15160f 100%);
-  --fd-glow-accent:      0 0 10px rgba(168,255,0,.5), 0 0 2px rgba(212,255,128,.65);
-  --fd-glow-accent-soft: 0 0 22px rgba(168,255,0,.28);
+  --fd-gloss-highlight: radial-gradient(120% 90% at 28% 10%, rgba(255,255,255,.85), rgba(255,255,255,.12) 38%, transparent 62%);
+  --fd-glow-accent:      0 0 14px rgba(168,255,0,.65), 0 0 3px rgba(212,255,128,.8);
+  --fd-glow-accent-soft: 0 0 30px rgba(168,255,0,.35);
+  --fd-glow-accent-ring: 0 0 0 1px rgba(168,255,0,.6), 0 0 16px 2px rgba(168,255,0,.5);
 
   --fd-radius-chrome: 10px;  /* dock, menu-bar pills, traffic lights live in this language */
   --fd-radius-win: 9px;      /* window frame corners */
