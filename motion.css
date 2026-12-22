@@ -11,9 +11,9 @@
   src: url("fonts/Trickster-Reg.otf") format("opentype");
   font-weight: 400; font-style: normal; font-display: swap;
 }
-/* The name is set in UnifrakturMaguntia (one weight only, so no faux bold) */
-.hero__name { font-family: "UnifrakturMaguntia", var(--f-display); font-weight: 400; font-size: clamp(76px, 12vw, 206px); line-height: .92; letter-spacing: 0; }
-@media (max-width: 699px) { .hero__name { font-size: clamp(56px, 19vw, 100px); } }
+/* The name is set in New Rocker (one weight only, so no faux bold) */
+.hero__name { font-family: "New Rocker", var(--f-display); font-weight: 400; font-size: clamp(60px, 9.6vw, 164px); line-height: .98; letter-spacing: 0; }
+@media (max-width: 699px) { .hero__name { font-size: clamp(44px, 15vw, 80px); } }
 /* Both lines flush left (home.css indents the second line at every size) */
 .hero__name > span:not(.sr-only) { margin-left: 0; }
 
