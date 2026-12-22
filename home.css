@@ -333,7 +333,7 @@ main::before { /* the spine that ties every section together */
 }
 .hero__name {
   margin: 0; font: 700 clamp(84px, 12.4vw, 216px)/.8 var(--f-display);
-  letter-spacing: -.01em; text-transform: uppercase; color: var(--ink);
+  letter-spacing: -.01em; color: var(--ink);
   text-shadow: 0 0 60px rgba(242, 240, 233, .1), 0 2px 0 rgba(0, 0, 0, .35);
 }
 .hero__name span { display: block; }
