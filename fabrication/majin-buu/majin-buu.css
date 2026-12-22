@@ -1,0 +1,125 @@
+/* =====================================================================
+   MAJIN BUU PROCESS PAGE
+   Builds on fabrication-tokens.css / fabrication.css. Page-specific
+   classes are prefixed mb- to avoid colliding with shared fab- classes,
+   which are reused directly wherever they already fit (fab-stage,
+   fab-work-grid, fab-capabilities, fab-btn, etc).
+   ===================================================================== */
+
+/* ---- Numbered build stage (reusable beyond this page: fab- prefixed) ---- */
+.fab-stage__num{display:block;margin-bottom:10px;font:700 12px/1 var(--fab-f-mono);letter-spacing:.1em;color:var(--fab-accent)}
+.fab-stage h3{margin:0 0 14px;font:400 clamp(22px,2.6vw,34px)/1.05 var(--fab-f-display);text-transform:uppercase}
+
+/* ---- Hero: 3D viewport + project info, no flat hero photo ---- */
+.mb-hero{
+  display:grid;
+  grid-template-columns:minmax(0,7fr) minmax(280px,3fr);
+  align-items:start;
+  gap:clamp(20px,2.4vw,32px);
+  padding:clamp(20px,3vw,40px) var(--fab-gutter) clamp(40px,5vw,64px);
+  border-bottom:2px solid var(--fab-ink);
+}
+@media (max-width:900px){
+  .mb-hero{grid-template-columns:1fr}
+}
+
+.mb-hero__viewport{height:min(68vh,660px)}
+@media (max-width:900px){.mb-hero__viewport{height:min(56vh,440px)}}
+
+.mb-hero__info{display:flex;flex-direction:column;justify-content:flex-start;gap:16px;padding-top:4px}
+.mb-hero__status{
+  display:inline-flex;align-self:flex-start;align-items:center;gap:8px;
+  padding:6px 12px;border:1px solid var(--fab-line-strong);
+  font:700 11px/1 var(--fab-f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--fab-muted);
+}
+.mb-hero__status::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--fab-accent);box-shadow:0 0 6px var(--fab-accent)}
+.mb-hero h1{margin:4px 0 0;font:400 clamp(36px,5.6vw,72px)/.92 var(--fab-f-display);text-transform:uppercase}
+.mb-hero__dek{margin:0;max-width:40ch;font:400 clamp(15px,1.3vw,17px)/1.6 var(--fab-f-body);color:var(--fab-ink-dim)}
+
+.mb-specs{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;margin-top:4px;background:var(--fab-line)}
+@media (min-width:560px) and (max-width:900px){.mb-specs{grid-template-columns:repeat(4,1fr)}}
+.mb-specs div{background:var(--fab-bg);padding:12px 14px}
+.mb-specs dt{margin:0 0 3px;font:700 10px/1 var(--fab-f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fab-muted)}
+.mb-specs dd{margin:0;font:400 16px/1.25 var(--fab-f-body)}
+
+/* ---- Section nav: compact, sticky, keyboard-first ---- */
+.mb-secnav{
+  position:sticky;top:0;z-index:150;
+  display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin;
+  background:var(--fab-bg);border-bottom:1px solid var(--fab-line);
+  padding:0 var(--fab-gutter);
+}
+@media (max-width:859px){.mb-secnav{top:56px}}
+.mb-secnav__list{display:flex;gap:2px;margin:0;padding:0;list-style:none;min-width:max-content}
+.mb-secnav a{
+  display:flex;align-items:center;min-height:48px;padding:0 14px;
+  font:700 11px/1 var(--fab-f-mono);letter-spacing:.06em;text-transform:uppercase;
+  color:var(--fab-muted);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent;
+  transition:color var(--fab-dur-fast) ease,border-color var(--fab-dur-fast) ease;
+}
+.mb-secnav a:hover{color:var(--fab-ink)}
+.mb-secnav a[aria-current="true"]{color:var(--fab-accent);border-bottom-color:var(--fab-accent)}
+
+/* ---- Surface preparation gets more visual prominence than the others ---- */
+.fab-stage--feature{
+  padding-top:clamp(64px,9vw,128px);padding-bottom:clamp(64px,9vw,128px);
+  border-top-width:2px;border-top-color:var(--fab-ink);
+  position:relative;
+}
+.fab-stage--feature::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--fab-accent);
+}
+.fab-stage--feature h3{font-size:clamp(28px,3.4vw,46px)}
+
+/* ---- Stage chips (equipment/materials per section) ---- */
+.mb-chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.mb-chips li{
+  padding:7px 12px;border:1px solid var(--fab-line-strong);
+  font:700 11px/1 var(--fab-f-mono);letter-spacing:.04em;color:var(--fab-ink-dim);
+}
+
+/* ---- Photo gallery enlarge affordance (reuses .fab-work-grid/.fab-work-item) ---- */
+.mb-gallery-btn{all:unset;display:block;cursor:zoom-in;width:100%}
+.mb-gallery-btn:focus-visible{outline:3px solid var(--fab-accent);outline-offset:3px}
+/* A single photo in a stage gallery runs full width at a wider, less
+   portrait-tall ratio so it reads as one deliberate featured image
+   rather than a tall crop with empty space beside it. */
+.mb-gallery .fab-work-item--wide img{aspect-ratio:16/9;object-position:center 22%}
+
+/* ---- "Where it stands" ---- */
+.mb-progress{display:grid;grid-template-columns:1.3fr 1fr;gap:clamp(24px,3vw,48px);align-items:center;margin-top:clamp(24px,3vw,40px)}
+@media (max-width:760px){.mb-progress{grid-template-columns:1fr}}
+.mb-progress figure{margin:0;background:var(--fab-bg-raised)}
+.mb-progress img{width:100%;aspect-ratio:4/5;object-fit:cover;cursor:zoom-in}
+.mb-progress__body{display:flex;flex-direction:column;gap:14px}
+.mb-progress__tag{
+  display:inline-flex;align-self:flex-start;align-items:center;gap:8px;
+  padding:6px 12px;border:1px solid var(--fab-line-strong);
+  font:700 11px/1 var(--fab-f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--fab-accent-hi);
+}
+.mb-progress__tag::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--fab-accent);box-shadow:0 0 6px var(--fab-accent)}
+.mb-progress__cap{margin:0;font:400 11px/1.4 var(--fab-f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fab-muted)}
+
+/* ---- Materials and equipment: technical reference, not badges ---- */
+.mb-materials{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,4vw,56px);margin-top:clamp(24px,3vw,40px)}
+@media (max-width:760px){.mb-materials{grid-template-columns:1fr}}
+.mb-materials__group{margin:0 0 20px}
+.mb-materials__group dt{margin:0 0 6px;font:700 11px/1 var(--fab-f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--fab-accent)}
+.mb-materials__group dd{margin:0 0 3px;font:400 15px/1.5 var(--fab-f-body);color:var(--fab-ink-dim)}
+.mb-skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1px;background:var(--fab-line);align-content:start}
+.mb-skills li{list-style:none;background:var(--fab-bg);padding:12px 14px;font:400 13px/1.4 var(--fab-f-body);color:var(--fab-ink-dim)}
+
+/* ---- Lightbox ---- */
+.mb-lightbox{
+  position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;
+  background:rgba(5,5,4,.94);padding:40px;
+}
+.mb-lightbox[hidden]{display:none}
+.mb-lightbox img{max-width:100%;max-height:100%;object-fit:contain}
+.mb-lightbox__close{
+  position:absolute;top:16px;right:16px;min-width:44px;min-height:44px;
+  border:1px solid var(--fab-line-strong);background:transparent;color:var(--fab-ink);
+  font:700 12px/1 var(--fab-f-mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;
+}
+.mb-lightbox__close:hover{background:var(--fab-ink);color:var(--fab-bg)}
+.mb-lightbox__cap{position:absolute;left:16px;bottom:16px;right:80px;margin:0;color:var(--fab-ink-dim);font:400 13px/1.4 var(--fab-f-mono)}

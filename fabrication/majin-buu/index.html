@@ -6,25 +6,20 @@
 <script src="../../maintenance-guard.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Majin Buu — Krystyna Ewing</title>
-<meta name="description" content="A four-foot 3D printed Majin Buu statue: three weeks of printing, five months of finishing. A documented fabrication project by Krystyna Ewing.">
+<meta name="description" content="A four-foot, 75-piece 3D-printed Majin Buu statue: fabrication, assembly, and hand finishing documented as the build progresses. A fabrication project by Krystyna Ewing.">
 <meta property="og:title" content="Majin Buu — Krystyna Ewing">
-<meta property="og:description" content="Three weeks of printing. Five months of finishing. A large-scale 3D printed sculpture, documented.">
+<meta property="og:description" content="Large-scale additive manufacturing, fabrication, and hand finishing. 75 printed components, ~15kg of PETG, in progress.">
 <meta property="og:type" content="article">
 <link rel="icon" href="../../images/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../fabrication-tokens.css">
 <link rel="stylesheet" href="../fabrication.css">
-<style>
-.fab-stage{padding:clamp(40px,5vw,64px) 0;border-top:1px solid var(--fab-line)}
-.fab-stage:first-of-type{border-top:0}
-.fab-stage h3{margin:0 0 6px;font:400 clamp(22px,2.6vw,34px)/1.05 var(--fab-f-display);text-transform:uppercase}
-.fab-stage__num{display:block;margin-bottom:10px;font:700 12px/1 var(--fab-f-mono);letter-spacing:.1em;color:var(--fab-accent)}
-.fab-specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px;margin:clamp(24px,3vw,40px) 0;background:var(--fab-line)}
-.fab-specs div{background:var(--fab-bg);padding:16px 18px}
-.fab-specs dt{margin:0 0 4px;font:700 11px/1 var(--fab-f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--fab-muted)}
-.fab-specs dd{margin:0;font:400 20px/1.2 var(--fab-f-body)}
-</style>
+<link rel="stylesheet" href="majin-buu.css">
+<link rel="stylesheet" href="viewer/model-viewer.css">
+<script type="importmap">
+{ "imports": { "three": "../../vendor/three/three.module.min.js" } }
+</script>
 </head>
 <body>
 
@@ -53,110 +48,149 @@
 
 <main id="main">
 
-<!-- ───────────── Introduction ───────────── -->
-<section class="fab-hero" aria-label="Majin Buu" style="min-height:min(80vh,760px)">
-  <div class="fab-hero__media">
-    <img src="../../images/workbench/majin-buu-full.jpg" alt="A large 3D-printed Majin Buu figure, airbrushed pink and white, standing in a garage workshop." loading="eager">
+<!-- ───────────── Hero: 3D viewport + project info ───────────── -->
+<section class="mb-hero" aria-label="Majin Buu">
+  <div class="mb-hero__viewport" id="majinBuuViewport" aria-label="Interactive 3D model viewer">
+    <noscript>
+      <div class="mv-viewport"><div class="mv-stage"><div class="mv-pending">
+        <p class="mv-pending__label">Model pending</p>
+        <p class="mv-pending__sub">The interactive 3D viewer requires JavaScript. All project information below is available without it.</p>
+      </div></div></div>
+    </noscript>
   </div>
-  <div class="fab-hero__scrim" aria-hidden="true"></div>
-  <div class="fab-hero__body">
+  <div class="mb-hero__info">
     <p class="fab-kicker">Fabrication Project</p>
-    <h1 class="fab-h1">Majin Buu</h1>
-    <p class="fab-dek">A four-foot statue, printed in sections over roughly three weeks, then sanded, primed, and painted by hand over more than five months.</p>
+    <h1>MAJIN BUU</h1>
+    <p class="mb-hero__dek">Large-scale additive manufacturing, fabrication and hand finishing.</p>
+    <p class="mb-hero__status">Personal project / In progress</p>
+    <dl class="mb-specs">
+      <div><dt>Height</dt><dd>~4 ft</dd></div>
+      <div><dt>Printed components</dt><dd>75</dd></div>
+      <div><dt>Material</dt><dd>Elegoo Rapid PETG</dd></div>
+      <div><dt>Material used</dt><dd>~15 kg</dd></div>
+      <div><dt>Printers</dt><dd>Bambu Lab P1S, A1</dd></div>
+      <div><dt>Printing duration</dt><dd>~3 weeks</dd></div>
+      <div><dt>Post-production</dt><dd>5+ months, ongoing</dd></div>
+      <div><dt>Model source</dt><dd>MakerWorld</dd></div>
+    </dl>
   </div>
 </section>
 
-<section class="fab-section" aria-labelledby="specs-h">
-  <h2 id="specs-h" class="fab-h2" style="font-size:clamp(22px,2.6vw,32px)">Project Specifications</h2>
-  <dl class="fab-specs">
-    <div><dt>Height</dt><dd>~4 feet</dd></div>
-    <div><dt>Print time</dt><dd>~3 weeks</dd></div>
-    <div><dt>Finishing time</dt><dd>5+ months</dd></div>
-    <div><dt>Process</dt><dd>FDM, multi-part</dd></div>
-  </dl>
-  <p class="fab-dek">The sections below follow the build from digital preparation through final presentation. Sections marked as pending are waiting on photography and notes from the actual build -- nothing in them is invented.</p>
+<!-- ───────────── Section nav ───────────── -->
+<nav class="mb-secnav" aria-label="Project sections">
+  <ul class="mb-secnav__list">
+    <li><a href="#overview" aria-current="false">Overview</a></li>
+    <li><a href="#production" aria-current="false">Production</a></li>
+    <li><a href="#assembly" aria-current="false">Assembly</a></li>
+    <li><a href="#surface-prep" aria-current="false">Surface preparation</a></li>
+    <li><a href="#priming" aria-current="false">Priming</a></li>
+    <li><a href="#painting" aria-current="false">Painting and finishing</a></li>
+    <li><a href="#progress" aria-current="false">Current progress</a></li>
+    <li><a href="#materials" aria-current="false">Materials and equipment</a></li>
+  </ul>
+</nav>
+
+<!-- ───────────── Overview ───────────── -->
+<section class="fab-section" id="overview" aria-labelledby="overview-h">
+  <h2 id="overview-h" class="fab-h2" style="font-size:clamp(26px,3.2vw,40px)">Overview</h2>
+  <p class="fab-dek" style="max-width:68ch">This four-foot Majin Buu statue is one of my largest fabrication projects to date. Printed in 75 individual components using approximately 15 kilograms of PETG, the project combines additive manufacturing with traditional fabrication and surface finishing techniques. While printing took approximately three weeks, I've spent more than five months working on assembly and finishing. The project is currently in progress, with this page documenting the work as it develops.</p>
 </section>
 
-<!-- ───────────── Stages ───────────── -->
-<section class="fab-section" aria-label="Build documentation">
+<!-- ───────────── 01 Printing and production ───────────── -->
+<section class="fab-stage fab-section" id="production" aria-labelledby="production-h">
+  <span class="fab-stage__num">01</span>
+  <h3 id="production-h">Printing and production</h3>
+  <p class="fab-dek" style="max-width:68ch">Producing a statue of this size meant managing 75 individual components across two FDM printers. Unlike smaller prints, where an object can come off the build plate relatively intact, a project of this scale requires considering how individual components will come together, how they will be bonded, and how those connections will eventually be concealed during finishing.</p>
+  <ul class="mb-chips"><li>Bambu Lab P1S</li><li>Bambu Lab A1</li><li>Elegoo Rapid PETG</li></ul>
+  <div class="fab-work-grid mb-gallery" data-gallery="production" hidden></div>
+</section>
 
-  <div class="fab-stage" id="digital-prep">
-    <span class="fab-stage__num">01</span>
-    <h3>Digital Preparation</h3>
-    <div class="fab-dev-placeholder" style="aspect-ratio:21/9;margin-top:16px">Pending — model prep / slicing notes &amp; screenshots</div>
-  </div>
+<!-- ───────────── 02 Assembly ───────────── -->
+<section class="fab-stage fab-section" id="assembly" aria-labelledby="assembly-h">
+  <span class="fab-stage__num">02</span>
+  <h3 id="assembly-h">Assembly</h3>
+  <p class="fab-dek" style="max-width:68ch">The individual components were bonded using Bob Smith Industries adhesives, including Fill-A-Gap and an instant bonding adhesive. The assembly process brought the individual printed sections together into a full-scale physical structure. From there, the focus shifted toward eliminating visible connection points and creating a continuous surface across the statue.</p>
+  <ul class="mb-chips"><li>BSI Fill-A-Gap</li><li>BSI instant bonding adhesive</li></ul>
+  <div class="fab-work-grid mb-gallery" data-gallery="assembly" hidden></div>
+</section>
 
-  <div class="fab-stage" id="print-production">
-    <span class="fab-stage__num">02</span>
-    <h3>Print Production</h3>
-    <p class="fab-dek">Roughly three weeks of print time across the full statue.</p>
-    <div class="fab-dev-placeholder" style="aspect-ratio:21/9;margin-top:16px">Pending — in-progress print photos</div>
-  </div>
+<!-- ───────────── 03 Surface preparation (more prominent) ───────────── -->
+<section class="fab-stage fab-section fab-stage--feature" id="surface-prep" aria-labelledby="surface-prep-h">
+  <span class="fab-stage__num">03</span>
+  <h3 id="surface-prep-h">Surface preparation</h3>
+  <p class="fab-dek" style="max-width:68ch">A significant portion of this project has been spent filling seams, sanding surfaces, and correcting imperfections left behind by printing and assembly. I've used a combination of Plastic Wood and Bondo to address gaps and refine the surfaces. The process involves repeatedly inspecting and correcting areas while preserving the details of the original sculpt. The goal is to make the statue look like a single sculpted object rather than a collection of 3D-printed parts.</p>
+  <ul class="mb-chips"><li>Plastic Wood</li><li>Bondo</li><li>Manual sanding</li><li>Seam filling</li><li>Surface refinement</li></ul>
+  <div class="fab-work-grid mb-gallery" data-gallery="surfacePrep" hidden></div>
+</section>
 
-  <div class="fab-stage" id="components">
-    <span class="fab-stage__num">03</span>
-    <h3>Individual Components</h3>
-    <div class="fab-dev-placeholder" style="aspect-ratio:21/9;margin-top:16px">Pending — individual printed sections before assembly</div>
-  </div>
+<!-- ───────────── 04 Priming ───────────── -->
+<section class="fab-stage fab-section" id="priming" aria-labelledby="priming-h">
+  <span class="fab-stage__num">04</span>
+  <h3 id="priming-h">Priming and surface refinement</h3>
+  <p class="fab-dek" style="max-width:68ch">Priming serves two purposes in this project: preparing the surface for paint and exposing imperfections that are less noticeable on raw filament. Applying a more uniform finish makes it easier to identify areas that require additional filling or sanding. Throughout the project, I've worked with Rust-Oleum weather-resistant primer, Montana BLACK products, and Vallejo white and gray primers.</p>
+  <ul class="mb-chips"><li>Rust-Oleum weather-resistant primer</li><li>Montana BLACK</li><li>Vallejo white primer</li><li>Vallejo gray primer</li></ul>
+  <div class="fab-work-grid mb-gallery" data-gallery="priming" hidden></div>
+</section>
 
-  <div class="fab-stage" id="assembly">
-    <span class="fab-stage__num">04</span>
-    <h3>Assembly</h3>
-    <div class="fab-dev-placeholder" style="aspect-ratio:21/9;margin-top:16px">Pending — assembly photos</div>
-  </div>
+<!-- ───────────── 05 Painting and finishing ───────────── -->
+<section class="fab-stage fab-section" id="painting" aria-labelledby="painting-h">
+  <span class="fab-stage__num">05</span>
+  <h3 id="painting-h">Painting and finishing</h3>
+  <p class="fab-dek" style="max-width:68ch">The statue is currently an ongoing fabrication and finishing project. Surface refinement and painting are part of the remaining work as I continue developing the final appearance. I'll continue documenting the project as it progresses.</p>
+  <div class="fab-work-grid mb-gallery" data-gallery="painting" hidden></div>
+</section>
 
-  <div class="fab-stage" id="surface-prep">
-    <span class="fab-stage__num">05</span>
-    <h3>Surface Preparation, Sanding &amp; Finishing</h3>
-    <p class="fab-dek">The bulk of the five-plus months on this piece lives here.</p>
-    <div class="fab-work-grid" style="margin-top:16px">
-      <div class="fab-work-item fab-work-item--a">
-        <figure><img src="../../images/workbench/majin-buu-detail.jpg" alt="Detail view of the Majin Buu statue's surface and finishing." loading="lazy"></figure>
-        <div class="fab-work-cap"><h3>Detail, finished surface</h3><span>Reference</span></div>
-      </div>
-      <div class="fab-work-item fab-work-item--b">
-        <div class="fab-dev-placeholder">Pending — sanding / priming in-progress photos</div>
-      </div>
+<!-- ───────────── Current progress ───────────── -->
+<section class="fab-section" id="progress" aria-labelledby="progress-h">
+  <h2 id="progress-h" class="fab-h2" style="font-size:clamp(26px,3.2vw,40px)">Where it stands</h2>
+  <div class="mb-progress" data-progress-photo hidden>
+    <button type="button" class="mb-gallery-btn">
+      <figure><img src="" alt=""></figure>
+    </button>
+    <div class="mb-progress__body">
+      <span class="mb-progress__tag">Ongoing — updated as work continues</span>
+      <p class="fab-dek">The photo above is the most recent documentation of the statue's current state. This section will be updated with new photos and short notes as fabrication and finishing continue.</p>
+      <p class="mb-progress__cap" data-progress-caption></p>
     </div>
   </div>
-
-  <div class="fab-stage" id="painting">
-    <span class="fab-stage__num">06</span>
-    <h3>Painting</h3>
-    <div class="fab-dev-placeholder" style="aspect-ratio:21/9;margin-top:16px">Pending — painting stages</div>
-  </div>
-
-  <div class="fab-stage" id="challenges">
-    <span class="fab-stage__num">07</span>
-    <h3>Challenges &amp; Troubleshooting</h3>
-    <p class="fab-dek" style="color:var(--fab-muted)">Pending — notes on what actually went wrong and how it got solved, from the real build.</p>
-  </div>
-
-  <div class="fab-stage" id="final">
-    <span class="fab-stage__num">08</span>
-    <h3>Final Presentation</h3>
-    <div class="fab-work-grid" style="margin-top:16px">
-      <div class="fab-work-item fab-work-item--a">
-        <figure><img src="../../images/workbench/majin-buu-full.jpg" alt="A large 3D-printed Majin Buu figure, airbrushed pink and white, standing in a garage workshop." loading="lazy"></figure>
-        <div class="fab-work-cap"><h3>Finished piece</h3><span>Full view</span></div>
-      </div>
-      <div class="fab-work-item fab-work-item--b">
-        <figure><img src="../../images/workbench/majin-buu-detail.jpg" alt="Detail view of the Majin Buu statue's surface and finishing." loading="lazy"></figure>
-        <div class="fab-work-cap"><h3>Finished piece</h3><span>Detail</span></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="fab-stage" id="reflections">
-    <span class="fab-stage__num">09</span>
-    <h3>Personal Reflections</h3>
-    <p class="fab-dek" style="color:var(--fab-muted)">Pending — Krystyna's own notes on the piece.</p>
-  </div>
-
 </section>
 
-<section class="fab-section" aria-label="Closing" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px">
-  <p class="fab-dek">More photos and notes from the actual build will fill in the sections above as they're provided.</p>
+<!-- ───────────── Materials and equipment ───────────── -->
+<section class="fab-section" id="materials" aria-labelledby="materials-h">
+  <h2 id="materials-h" class="fab-h2" style="font-size:clamp(26px,3.2vw,40px)">Materials and equipment</h2>
+  <div class="mb-materials">
+    <dl>
+      <div class="mb-materials__group"><dt>Equipment</dt><dd>Bambu Lab P1S</dd><dd>Bambu Lab A1</dd></div>
+      <div class="mb-materials__group"><dt>Printing material</dt><dd>Elegoo Rapid PETG, approximately 15 one-kilogram rolls</dd></div>
+      <div class="mb-materials__group"><dt>Adhesives</dt><dd>BSI Fill-A-Gap</dd><dd>BSI instant bonding adhesive</dd></div>
+      <div class="mb-materials__group"><dt>Fillers</dt><dd>Plastic Wood</dd><dd>Bondo</dd></div>
+      <div class="mb-materials__group"><dt>Primers and coatings</dt><dd>Rust-Oleum weather-resistant primer</dd><dd>Montana BLACK</dd><dd>Vallejo white primer</dd><dd>Vallejo gray primer</dd></div>
+    </dl>
+    <div>
+      <p class="fab-kicker" style="margin-bottom:12px">Skills &amp; techniques</p>
+      <ul class="mb-skills">
+        <li>Large-scale additive manufacturing</li>
+        <li>FDM printer operation</li>
+        <li>Multi-machine production</li>
+        <li>PETG fabrication</li>
+        <li>Multi-component assembly</li>
+        <li>Adhesive bonding</li>
+        <li>Seam filling</li>
+        <li>Manual sanding</li>
+        <li>Surface refinement</li>
+        <li>Primer application</li>
+        <li>Painting and hand finishing</li>
+        <li>Material selection</li>
+        <li>Surface quality inspection</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Closing ───────────── -->
+<section class="fab-section" aria-labelledby="closing-h">
+  <h2 id="closing-h" class="fab-h2" style="font-size:clamp(26px,3.2vw,40px)">Beyond the build plate</h2>
+  <p class="fab-dek" style="max-width:68ch;margin-bottom:28px">I've been working with 3D printers for approximately eight years, and what keeps me interested in fabrication is everything that happens after a print comes off the machine. I enjoy working with different materials, figuring out how things fit together, experimenting with finishing techniques, and turning digital objects into physical ones. This project brings those interests together on a much larger scale.</p>
   <a class="fab-btn fab-btn--outline" href="../">← Back to Fabrication</a>
 </section>
 
@@ -168,6 +202,16 @@
   <a href="../../index.html">krystynaewing.com</a>
 </footer>
 
+<!-- Lightbox for enlarging photos -->
+<div class="mb-lightbox" id="mbLightbox" hidden role="dialog" aria-modal="true" aria-label="Enlarged photo">
+  <button type="button" class="mb-lightbox__close" id="mbLightboxClose">Close ✕</button>
+  <img id="mbLightboxImg" src="" alt="">
+  <p class="mb-lightbox__cap" id="mbLightboxCap"></p>
+</div>
+
 <script src="../fabrication.js"></script>
+<script src="majin-buu-data.js"></script>
+<script src="viewer/model-viewer.js"></script>
+<script src="majin-buu.js"></script>
 </body>
 </html>
