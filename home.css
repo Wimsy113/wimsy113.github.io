@@ -866,35 +866,13 @@ html:not(.js) .drawer { grid-template-rows: 1fr; }
   .seam__hint { display: block; color: var(--accent); opacity: .75; }
 }
 
-/* ---------- Theme flood (venom-style wipe on theme toggle) ---------- */
-/* A dark, toxic-green-rimmed blob floods in from the toggle button, the
-   theme swaps underneath while it's fully covered, then it recedes to
-   reveal the new theme. The organic edge comes from an SVG turbulence
-   filter (#venomGoo) displacing the circular clip-path. */
-.theme-flood {
-  position: fixed; inset: 0; z-index: 9999; pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    circle at var(--fx, 50%) var(--fy, 50%),
-    #060a05 0%, #060a05 68%,
-    #6b9e00 78%,
-    #A8FF00 84%,
-    #6b9e00 90%,
-    #060a05 97%, #060a05 100%
-  );
-  clip-path: circle(0% at var(--fx, 50%) var(--fy, 50%));
-  filter: url(#venomGoo);
-}
-.theme-flood.is-active { opacity: 1; }
-.theme-flood.is-in { animation: venom-in .62s cubic-bezier(.61, 0, .4, 1) forwards; }
-.theme-flood.is-out { animation: venom-out .68s cubic-bezier(.61, 0, .4, 1) forwards; }
-@keyframes venom-in {
-  from { clip-path: circle(0% at var(--fx, 50%) var(--fy, 50%)); }
-  to { clip-path: circle(185% at var(--fx, 50%) var(--fy, 50%)); }
-}
-@keyframes venom-out {
-  from { clip-path: circle(185% at var(--fx, 50%) var(--fy, 50%)); }
-  to { clip-path: circle(0% at var(--fx, 50%) var(--fy, 50%)); }
+/* ---------- Theme toggle orb (SymbioteOrb canvas lives inside #themeToggle /
+   #themeToggleMobile; see symbiote-transition.js) ---------- */
+.symbiote-orb-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.symbiote-orb-canvas {
+  display: block; flex: none; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--line);
+  background: radial-gradient(circle at 34% 28%, var(--line), transparent 70%);
 }
 
 /* ---------- Reduced motion ---------- */

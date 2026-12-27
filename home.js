@@ -16,17 +16,22 @@
   boot('theme', function () {
     var tt = document.getElementById('themeToggle');
     var ttm = document.getElementById('themeToggleMobile');
+    var ttl = document.getElementById('themeToggleLabel');
     var ttml = document.getElementById('themeToggleMobileLabel');
-    var flood = document.getElementById('themeFlood');
     var flooding = false;
+    var pendingNext = null;
+
     function sync() {
       var light = html.getAttribute('data-theme') === 'light';
       if (tt) {
-        tt.textContent = light ? 'DARK' : 'LIGHT';
         tt.setAttribute('aria-pressed', light ? 'true' : 'false');
         tt.setAttribute('aria-label', 'Switch to ' + (light ? 'dark' : 'light') + ' mode');
       }
-      if (ttm) ttm.setAttribute('aria-pressed', light ? 'true' : 'false');
+      if (ttl) ttl.textContent = light ? 'DARK' : 'LIGHT';
+      if (ttm) {
+        ttm.setAttribute('aria-pressed', light ? 'true' : 'false');
+        ttm.setAttribute('aria-label', 'Switch to ' + (light ? 'dark' : 'light') + ' mode');
+      }
       if (ttml) ttml.textContent = light ? 'Dark' : 'Light';
     }
     function applyTheme(next) {
@@ -34,45 +39,48 @@
       try { localStorage.setItem('ke-theme', next); } catch (e) {}
       sync();
     }
-    /* The flood is a venom-like blob (turbulence-distorted clip-path circle,
-       see .theme-flood in home.css) that floods in from the clicked toggle,
-       swaps the theme while fully covered, then recedes to reveal it. */
-    function floodToggle(e, next) {
-      var origin = (e && e.currentTarget) || tt || ttm;
-      var x = '50%', y = '50%';
-      if (origin && origin.getBoundingClientRect) {
-        var r = origin.getBoundingClientRect();
-        x = (r.left + r.width / 2) + 'px';
-        y = (r.top + r.height / 2) + 'px';
-      }
-      flood.style.setProperty('--fx', x);
-      flood.style.setProperty('--fy', y);
-      flooding = true;
-      var swapped = false;
-      function onAnimEnd(ev) {
-        if (ev.target !== flood) return;
-        if (ev.animationName === 'venom-in') {
-          if (!swapped) { swapped = true; applyTheme(next); }
-          flood.classList.remove('is-in');
-          flood.classList.add('is-out');
-        } else if (ev.animationName === 'venom-out') {
-          flood.classList.remove('is-active', 'is-out');
-          flooding = false;
-          flood.removeEventListener('animationend', onAnimEnd);
-        }
-      }
-      flood.addEventListener('animationend', onAnimEnd);
-      flood.classList.add('is-active', 'is-in');
+
+    /* SymbioteTransition (symbiote-transition.js) grows an organic black
+       liquid mass out from the clicked toggle, swaps the theme once the
+       screen is covered, then retracts it back into the toggle. */
+    var transition = (window.Symbiote && window.Symbiote.createTransition)
+      ? window.Symbiote.createTransition({ onSwap: function () { applyTheme(pendingNext); } })
+      : null;
+
+    function setBusy(busy) {
+      flooding = busy;
+      if (tt) tt.setAttribute('aria-disabled', busy ? 'true' : 'false');
+      if (ttm) ttm.setAttribute('aria-disabled', busy ? 'true' : 'false');
     }
+
     function toggle(e) {
       if (flooding) return;
       var next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-      if (!flood || reduceMotion.matches) { applyTheme(next); return; }
-      floodToggle(e, next);
+      if (!transition) { applyTheme(next); return; }
+      var origin = (e && e.currentTarget) || tt || ttm;
+      var x = window.innerWidth / 2, y = window.innerHeight / 2;
+      if (origin && origin.getBoundingClientRect) {
+        var r = origin.getBoundingClientRect();
+        x = r.left + r.width / 2;
+        y = r.top + r.height / 2;
+      }
+      pendingNext = next;
+      setBusy(true);
+      transition.play(x, y).then(function () { setBusy(false); });
     }
+
     if (tt) tt.addEventListener('click', toggle);
     if (ttm) ttm.addEventListener('click', toggle);
     sync();
+
+    /* The small living orb inside each toggle button is purely decorative
+       (aria-hidden); the button itself carries the real label/state. */
+    if (window.Symbiote && window.Symbiote.createOrb) {
+      var orbEls = document.querySelectorAll('.symbiote-orb-canvas');
+      for (var i = 0; i < orbEls.length; i++) {
+        try { window.Symbiote.createOrb(orbEls[i], { size: orbEls[i].width }); } catch (e) {}
+      }
+    }
   });
 
   /* ---------- Mobile menu (as on the case study pages) ---------- */
