@@ -207,16 +207,26 @@ var NOISE_GLSL = [
 
 var sharedMaterial = makeObsidianMaterial();
 
-/* ---------------------------------------------------------------------- Core body:
-   a noise-displaced icosphere that slowly drifts (the anchor the tendrils
-   grow from) and the tendrils' bases always sit on/near its surface. */
+/* ---------------------------------------------------------------------- Organism group:
+   everything — body, every tendril, every membrane — is parented to this
+   single group. Only the group itself is translated to drift across the
+   surface; all tendril/branch/membrane geometry is authored in LOCAL
+   space relative to it, so the whole creature moves as one coherent
+   thing and tendrils never detach from the body that grew them. */
+var organism = new THREE.Group();
+scene.add(organism);
+
+/* Core body: a noise-displaced icosphere. Its own mesh carries a small
+   trailing offset opposite the current velocity, so it visibly lags
+   behind the leading edge (the group's pivot, where tendrils root) —
+   "the main body should follow behind the exploratory tendrils". */
 var BodyAnchor = (function () {
   var geo = mergeVertices(new THREE.IcosahedronGeometry(0.62, 5));
   geo.computeVertexNormals();
   var basePos = geo.attributes.position.array.slice();
   var mesh = new THREE.Mesh(geo, sharedMaterial);
   mesh.castShadow = true; mesh.receiveShadow = true;
-  scene.add(mesh);
+  organism.add(mesh);
 
   var pos = new THREE.Vector3(0, -0.6, 0);
   var vel = new THREE.Vector3(0.1, 0, 0.05);
@@ -230,7 +240,8 @@ var BodyAnchor = (function () {
     pos.addScaledVector(vel, dt);
     if (Math.abs(pos.x) > box.x) { pos.x = Math.sign(pos.x) * box.x; vel.x *= -0.6; }
     if (Math.abs(pos.z) > box.z) { pos.z = Math.sign(pos.z) * box.z; vel.z *= -0.6; }
-    mesh.position.copy(pos);
+    organism.position.copy(pos);
+    mesh.position.set(-vel.x * 2.2, 0, -vel.z * 2.2); // trail behind the group's motion
 
     // noise-displace vertices for a bubbling, non-spherical body
     var arr = geo.attributes.position.array;
@@ -285,7 +296,7 @@ Tendril.prototype._buildGeometry = function () {
   this.mesh = new THREE.Mesh(geo, this.opts.material || sharedMaterial);
   this.mesh.castShadow = true;
   this.mesh.frustumCulled = false;
-  scene.add(this.mesh);
+  organism.add(this.mesh);
 };
 
 Tendril.prototype.respawn = function (origin) {
@@ -451,7 +462,7 @@ function Membrane(apexPoint, childTendril) {
   });
   this.mesh = new THREE.Mesh(this.geometry, this.material);
   this.mesh.frustumCulled = false;
-  scene.add(this.mesh);
+  organism.add(this.mesh);
   this.dead = false;
 }
 
@@ -488,7 +499,7 @@ Membrane.prototype.update = function (t) {
 Membrane.prototype.kill = function () {
   if (this.dead) return;
   this.dead = true;
-  scene.remove(this.mesh);
+  organism.remove(this.mesh);
   this.geometry.dispose();
   this.material.dispose();
 };
@@ -499,9 +510,9 @@ var membranes = [];
 var MAX_TENDRILS = 11;
 
 function spawnOrigin() {
-  var v = BodyAnchor.position.clone();
-  v.y += (Math.random() - 0.5) * 0.3;
-  return v;
+  // Local to the organism group — (0,0,0) is wherever the body currently
+  // is, since the group itself carries the world-space drift.
+  return new THREE.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3);
 }
 
 function addTendril(opts) {
@@ -512,7 +523,7 @@ function addTendril(opts) {
 }
 
 function removeTendril(t) {
-  scene.remove(t.mesh);
+  organism.remove(t.mesh);
   t.geometry.dispose();
   var idx = tendrils.indexOf(t);
   if (idx !== -1) tendrils.splice(idx, 1);
