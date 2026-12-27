@@ -40,11 +40,90 @@
       sync();
     }
 
+    /* Reusable, generic across every page: pick a handful of visible,
+       reasonably-sized elements for the tendrils to reach for and grip, so
+       the transition visibly interacts with the page instead of just
+       compositing over it. */
+    function collectGripTargets() {
+      var found = document.querySelectorAll(
+        'h1, h2, .hero__name, .hero__role, .btn, button:not([id^="themeToggle"]), .hero__cicada img, img, .card, .indicators li'
+      );
+      var out = [];
+      for (var i = 0; i < found.length && out.length < 8; i++) {
+        var el = found[i];
+        var r = el.getBoundingClientRect();
+        if (r.width < 24 || r.height < 24) continue;
+        if (r.bottom < 0 || r.top > window.innerHeight) continue;
+        out.push(el);
+      }
+      return out;
+    }
+
+    /* Grip reaction: each frame, pull/darken/tilt any target element the
+       nearest tendril tip is close to, easing back to rest once it passes
+       or the transition ends. Keeps the component itself DOM-agnostic —
+       this is purely host-side wiring via the public onFrame/toCss API. */
+    var gripState = [];
+    function primeGrip(els) {
+      gripState = [];
+      for (var i = 0; i < els.length; i++) {
+        var r = els[i].getBoundingClientRect();
+        gripState.push({ el: els[i], cx: r.left + r.width / 2, cy: r.top + r.height / 2, grabbed: 0 });
+      }
+    }
+    function resetGrip() {
+      for (var i = 0; i < gripState.length; i++) {
+        var g = gripState[i].el;
+        g.style.transform = '';
+        g.style.filter = '';
+        g.style.transition = '';
+      }
+      gripState = [];
+    }
+    function onTransitionFrame(scene, p) {
+      if (!gripState.length) return;
+      var tips = [];
+      for (var s = 0; s < scene.segs.length; s++) {
+        var seg = scene.segs[s];
+        var b = transition.toCss(seg[2], seg[3]);
+        tips.push(b);
+      }
+      var influence = 90;
+      for (var i = 0; i < gripState.length; i++) {
+        var g = gripState[i];
+        var best = Infinity, bx = 0, by = 0;
+        for (var t = 0; t < tips.length; t++) {
+          var dx = tips[t][0] - g.cx, dy = tips[t][1] - g.cy;
+          var d2 = dx * dx + dy * dy;
+          if (d2 < best) { best = d2; bx = dx; by = dy; }
+        }
+        var dist = Math.sqrt(best);
+        var target = dist < influence ? 1 - dist / influence : 0;
+        g.grabbed += (target - g.grabbed) * 0.35; // eased, avoids jitter frame to frame
+        if (g.grabbed > 0.004) {
+          var strength = Math.min(1, g.grabbed);
+          var dlen = Math.sqrt(bx * bx + by * by) || 1;
+          var pullX = (bx / dlen) * 7 * strength;
+          var pullY = (by / dlen) * 7 * strength;
+          g.el.style.transition = 'none';
+          g.el.style.transform = 'translate(' + pullX.toFixed(2) + 'px,' + pullY.toFixed(2) + 'px) scale(' + (1 - 0.05 * strength).toFixed(3) + ')';
+          g.el.style.filter = 'brightness(' + (1 - 0.35 * strength).toFixed(3) + ') saturate(' + (1 - 0.5 * strength).toFixed(3) + ')';
+        } else if (g.el.style.transform) {
+          g.el.style.transition = 'transform .25s ease, filter .25s ease';
+          g.el.style.transform = '';
+          g.el.style.filter = '';
+        }
+      }
+    }
+
     /* SymbioteTransition (symbiote-transition.js) grows an organic black
        liquid mass out from the clicked toggle, swaps the theme once the
        screen is covered, then retracts it back into the toggle. */
     var transition = (window.Symbiote && window.Symbiote.createTransition)
-      ? window.Symbiote.createTransition({ onSwap: function () { applyTheme(pendingNext); } })
+      ? window.Symbiote.createTransition({
+          onSwap: function () { applyTheme(pendingNext); },
+          onFrame: onTransitionFrame
+        })
       : null;
 
     function setBusy(busy) {
@@ -64,9 +143,13 @@
         x = r.left + r.width / 2;
         y = r.top + r.height / 2;
       }
+      var targets = collectGripTargets();
+      transition.setTargets(targets);
+      primeGrip(targets);
+
       pendingNext = next;
       setBusy(true);
-      transition.play(x, y).then(function () { setBusy(false); });
+      transition.play(x, y).then(function () { setBusy(false); resetGrip(); });
     }
 
     if (tt) tt.addEventListener('click', toggle);

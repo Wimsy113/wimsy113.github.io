@@ -26,7 +26,7 @@
   'use strict';
 
   var MAX_BALLS = 4;   // core mass balls (guarantee full coverage late in the grow phase)
-  var MAX_SEG = 24;    // tapered capsule segments (the visible whip-like tendrils)
+  var MAX_SEG = 32;    // tapered capsule segments (the visible whip-like tendrils)
 
   /* ---------- Shaders (shared by both the orb and the transition) ---------- */
 
@@ -296,6 +296,14 @@
     // color instantly the moment it fires, which reads as a flash/strobe.
     this.onSwap = opts.onSwap || function () {};
     this.onDone = opts.onDone || function () {};
+    // Called every rendered frame with (scene, p) so the host page can react
+    // to the substance touching real DOM elements — not required, but this is
+    // how the transition stays "isolated" while still letting callers hook in
+    // page-level interactivity. scene.segs/scene.balls are in the same device-
+    // pixel, Y-flipped space as gl_FragCoord; convert with cssX = x/this._dpr,
+    // cssY = this.cssH - y/this._dpr.
+    this.onFrame = opts.onFrame || null;
+    this._targetEls = [];
 
     this.canvas = document.createElement('canvas');
     this.canvas.setAttribute('aria-hidden', 'true');
@@ -322,7 +330,20 @@
     this.renderer.resize(w * this._dpr, h * this._dpr);
   };
 
-  SymbioteTransition.prototype._buildBalls = function (ox, oy) {
+  // Elements the tendrils should reach for and visibly grip, instead of only
+  // ever radiating at random angles. Re-evaluated fresh on every play() call
+  // (via getBoundingClientRect), so callers can just hand over a live list.
+  SymbioteTransition.prototype.setTargets = function (els) {
+    this._targetEls = els || [];
+  };
+
+  // Converts a device-pixel, Y-flipped point from onFrame's scene data back
+  // to ordinary CSS-pixel page coordinates, for hit-testing DOM elements.
+  SymbioteTransition.prototype.toCss = function (x, y) {
+    return [x / this._dpr, this.cssH - y / this._dpr];
+  };
+
+  SymbioteTransition.prototype._buildBalls = function (ox, oy, targets) {
     var dpr = this._dpr;
     var W = this.cssW * dpr, H = this.cssH * dpr;
     var cx = W / 2, cy = H / 2;
@@ -363,7 +384,31 @@
     // extends like a claw rather than a dot travelling and inflating.
     var primaryCount = 8;
     var primaries = [];
-    for (var i = 0; i < primaryCount; i++) {
+    targets = targets || [];
+    var seekCount = Math.min(targets.length, 4);
+    // A subset of tendrils aim directly at real on-screen elements (a heading,
+    // a button, an image) instead of a random angle, so the substance visibly
+    // reaches for and grips the page rather than just sweeping over it.
+    for (var s0 = 0; s0 < seekCount; s0++) {
+      var tgt = targets[s0];
+      var tdx = tgt[0] - O[0], tdy = tgt[1] - O[1];
+      var tdist = Math.sqrt(tdx * tdx + tdy * tdy) || 1;
+      var sAngle = Math.atan2(tdy, tdx) + rand(-0.1, 0.1);
+      var sBend = (Math.random() < 0.5 ? -1 : 1) * rand(0.06, 0.18); // more direct, less wandering
+      var sElbowFrac = rand(0.42, 0.58);
+      var sLength = tdist * rand(0.94, 1.08);
+      var sBaseR = diag * rand(0.013, 0.022); // thicker/more committed than a random tendril
+      var sE = [O[0] + Math.cos(sAngle) * sLength * sElbowFrac, O[1] + Math.sin(sAngle) * sLength * sElbowFrac];
+      var sAngle2 = sAngle + sBend;
+      var sT = [sE[0] + Math.cos(sAngle2) * sLength * (1 - sElbowFrac), sE[1] + Math.sin(sAngle2) * sLength * (1 - sElbowFrac)];
+      primaries.push({
+        O: O, E: sE, T: sT,
+        rA: sBaseR, rM: sBaseR * rand(0.48, 0.62), rB: diag * rand(0.004, 0.007),
+        speedMul: rand(0.85, 1.05),
+        seeking: true
+      });
+    }
+    for (var i = seekCount; i < primaryCount; i++) {
       var angle = baseAngle + rand(-2.7, 2.7); // wide, irregular starburst
       var bend = (Math.random() < 0.5 ? -1 : 1) * rand(0.15, 0.55);
       var elbowFrac = rand(0.35, 0.58);
@@ -382,11 +427,16 @@
     // A few thinner tendrils fork off an existing one partway along its
     // length, appearing only once the parent has grown past that point —
     // the "split" behavior, echoing the reference's branching claws.
-    var branchCount = 4;
+    // Grip flourish: fan a couple of thin claw-tips off each seeking tendril
+    // right near its end, so a targeted element reads as gripped, not just
+    // touched by a single line.
+    var gripBranchCount = Math.min(seekCount, 2) * 2;
+    var branchCount = 4 + gripBranchCount;
     var branches = [];
     for (var b = 0; b < branchCount; b++) {
-      var parent = primaries[Math.floor(rand(0, primaryCount))];
-      var forkFrac = rand(0.3, 0.88);
+      var isGrip = b < gripBranchCount;
+      var parent = isGrip ? primaries[b % seekCount] : primaries[Math.floor(rand(0, primaryCount))];
+      var forkFrac = isGrip ? rand(0.8, 0.96) : rand(0.3, 0.88);
       var onFirstSeg = forkFrac <= 0.5;
       var segT = onFirstSeg ? forkFrac / 0.5 : (forkFrac - 0.5) / 0.5;
       var segFrom = onFirstSeg ? parent.O : parent.E;
@@ -466,7 +516,18 @@
     this._playing = true;
     this._fitCanvas();
     var ox = x * this._dpr, oy = (this.cssH - y) * this._dpr; // flip Y: gl_FragCoord origin is bottom-left
-    this._buildBalls(ox, oy);
+
+    var targets = [];
+    for (var ti = 0; ti < this._targetEls.length; ti++) {
+      var el = this._targetEls[ti];
+      if (!el || !el.getBoundingClientRect) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) continue;
+      if (r.bottom < -100 || r.top > this.cssH + 100) continue; // skip far off-screen targets
+      var tcx = r.left + r.width / 2, tcy = r.top + r.height / 2;
+      targets.push([tcx * this._dpr, (this.cssH - tcy) * this._dpr]);
+    }
+    this._buildBalls(ox, oy, targets);
 
     var total = this.growMs + this.holdMs + this.retractMs;
     var swapTime = this.growMs * this.swapAt;
@@ -494,6 +555,7 @@
 
         var scene = self._ballsAt(Math.max(0, Math.min(1, p)));
         self.renderer.draw(scene.balls, scene.segs, t, { edgeLo: 0.72, edgeHi: 0.9, warpAmp: 0.1, warpScale: 0.018 });
+        if (self.onFrame) self.onFrame(scene, Math.max(0, Math.min(1, p)));
 
         if (elapsed < total) {
           self._raf = global.requestAnimationFrame(frame);
