@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Symbiote organism — isolated prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #3a3a3e; overflow: hidden; }
+  canvas { display: block; }
+  #hud {
+    position: fixed; top: 10px; left: 10px; color: #ddd; font: 12px/1.5 monospace;
+    background: rgba(0,0,0,.35); padding: 8px 10px; border-radius: 4px; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="hud">symbiote organism — prototype (no theme integration)</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.min.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { mergeVertices } from './vendor/three/addons/utils/BufferGeometryUtils.js';
+
+/* ----------------------------------------------------------------------
+   Tiny deterministic 3D simplex noise (Ashima Arts, public domain) for
+   both JS-side control-point wobble and the GLSL surface displacement.
+   ---------------------------------------------------------------------- */
+function makeNoise3D() {
+  var p = new Uint8Array(256);
+  for (var i = 0; i < 256; i++) p[i] = i;
+  var seed = 1337;
+  function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+  for (var i = 255; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = p[i]; p[i] = p[j]; p[j] = t; }
+  var perm = new Uint8Array(512);
+  for (var i = 0; i < 512; i++) perm[i] = p[i & 255];
+  var grad3 = [[1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],[1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],[0,1,1],[0,-1,1],[0,1,-1],[0,-1,-1]];
+  function dot(g, x, y, z) { return g[0]*x + g[1]*y + g[2]*z; }
+  var F3 = 1/3, G3 = 1/6;
+  return function noise3D(xin, yin, zin) {
+    var n0, n1, n2, n3;
+    var s = (xin + yin + zin) * F3;
+    var i = Math.floor(xin + s), j = Math.floor(yin + s), k = Math.floor(zin + s);
+    var t = (i + j + k) * G3;
+    var X0 = i - t, Y0 = j - t, Z0 = k - t;
+    var x0 = xin - X0, y0 = yin - Y0, z0 = zin - Z0;
+    var i1, j1, k1, i2, j2, k2;
+    if (x0 >= y0) {
+      if (y0 >= z0) { i1=1;j1=0;k1=0; i2=1;j2=1;k2=0; }
+      else if (x0 >= z0) { i1=1;j1=0;k1=0; i2=1;j2=0;k2=1; }
+      else { i1=0;j1=0;k1=1; i2=1;j2=0;k2=1; }
+    } else {
+      if (y0 < z0) { i1=0;j1=0;k1=1; i2=0;j2=1;k2=1; }
+      else if (x0 < z0) { i1=0;j1=1;k1=0; i2=0;j2=1;k2=1; }
+      else { i1=0;j1=1;k1=0; i2=1;j2=1;k2=0; }
+    }
+    var x1 = x0 - i1 + G3, y1 = y0 - j1 + G3, z1 = z0 - k1 + G3;
+    var x2 = x0 - i2 + 2*G3, y2 = y0 - j2 + 2*G3, z2 = z0 - k2 + 2*G3;
+    var x3 = x0 - 1 + 3*G3, y3 = y0 - 1 + 3*G3, z3 = z0 - 1 + 3*G3;
+    var ii = i & 255, jj = j & 255, kk = k & 255;
+    var gi0 = perm[ii + perm[jj + perm[kk]]] % 12;
+    var gi1 = perm[ii+i1 + perm[jj+j1 + perm[kk+k1]]] % 12;
+    var gi2 = perm[ii+i2 + perm[jj+j2 + perm[kk+k2]]] % 12;
+    var gi3 = perm[ii+1 + perm[jj+1 + perm[kk+1]]] % 12;
+    var t0 = 0.6 - x0*x0 - y0*y0 - z0*z0;
+    n0 = t0 < 0 ? 0 : (t0*=t0, t0*t0*dot(grad3[gi0], x0, y0, z0));
+    var t1 = 0.6 - x1*x1 - y1*y1 - z1*z1;
+    n1 = t1 < 0 ? 0 : (t1*=t1, t1*t1*dot(grad3[gi1], x1, y1, z1));
+    var t2 = 0.6 - x2*x2 - y2*y2 - z2*z2;
+    n2 = t2 < 0 ? 0 : (t2*=t2, t2*t2*dot(grad3[gi2], x2, y2, z2));
+    var t3 = 0.6 - x3*x3 - y3*y3 - z3*z3;
+    n3 = t3 < 0 ? 0 : (t3*=t3, t3*t3*dot(grad3[gi3], x3, y3, z3));
+    return 32 * (n0 + n1 + n2 + n3);
+  };
+}
+var noise3D = makeNoise3D();
+
+/* ---------------------------------------------------------------------- */
+
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x3a3a3e); // neutral mid-grey surface
+
+var camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 0.6, 9);
+camera.lookAt(0, 0, 0);
+
+var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+
+window.addEventListener('resize', function () {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ---------------------------------------------------------------------- Lighting */
+scene.add(new THREE.HemisphereLight(0x4a4a55, 0x101014, 0.55));
+
+var key = new THREE.PointLight(0xaab8ff, 18, 20, 2);
+key.position.set(3.2, 4, 4.5);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+scene.add(key);
+
+var rim = new THREE.PointLight(0xffe6c8, 10, 16, 2);
+rim.position.set(-3.5, 2, 3);
+scene.add(rim);
+
+var catch1 = new THREE.PointLight(0xffffff, 6, 8, 2);
+scene.add(catch1);
+var catch2 = new THREE.PointLight(0x88aaff, 5, 8, 2);
+scene.add(catch2);
+
+/* Ground plane — "a neutral surface" for the organism to crawl across */
+var ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(40, 40),
+  new THREE.MeshStandardMaterial({ color: 0x45454a, roughness: 0.95, metalness: 0 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -1.6;
+ground.receiveShadow = true;
+scene.add(ground);
+
+/* ---------------------------------------------------------------------- Obsidian material
+   Physically based, no textures: MeshPhysicalMaterial (clearcoat for the
+   wet top layer) + an onBeforeCompile injection of simplex noise that
+   perturbs the shading normal and roughness per-fragment, so the surface
+   reads as subtly bubbling/displaced without touching geometry. */
+function makeObsidianMaterial() {
+  var mat = new THREE.MeshPhysicalMaterial({
+    color: 0x07070a,
+    roughness: 0.32,
+    metalness: 0.0,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.14,
+    sheen: 1.0,
+    sheenColor: new THREE.Color(0x1a2230),
+    sheenRoughness: 0.35,
+    envMapIntensity: 0.6
+  });
+  var uniforms = { uTime: { value: 0 } };
+  mat.onBeforeCompile = function (shader) {
+    shader.uniforms.uTime = uniforms.uTime;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\n' + NOISE_GLSL)
+      .replace('#include <normal_fragment_maps>',
+        '#include <normal_fragment_maps>\n' +
+        '{\n' +
+        '  vec3 p = vWorldPosition * 3.1;\n' +
+        '  float n1 = snoise(vec3(p.xy, uTime * 0.35));\n' +
+        '  float n2 = snoise(vec3(p.yz * 1.7 + 11.0, uTime * 0.5));\n' +
+        '  vec3 bump = vec3(n1, n2, n1 * n2) * 0.22;\n' +
+        '  normal = normalize(normal + bump);\n' +
+        '}\n')
+      .replace('#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\n' +
+        'roughnessFactor = clamp(roughnessFactor + snoise(vWorldPosition * 2.2 + uTime * 0.2) * 0.22, 0.05, 0.9);\n');
+    // vWorldPosition isn't declared by default on this material; add it.
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPosition;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldPosition = worldPosition.xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPosition;');
+    mat.userData.shader = shader;
+  };
+  mat.customProgramCacheKey = function () { return 'obsidian-v1'; };
+  mat.userData.uniforms = uniforms;
+  return mat;
+}
+
+var NOISE_GLSL = [
+  'vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}',
+  'vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}',
+  'vec4 permute(vec4 x){return mod289(((x*34.0)+1.0)*x);}',
+  'vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;}',
+  'float snoise(vec3 v){',
+  '  const vec2 C=vec2(1.0/6.0,1.0/3.0); const vec4 D=vec4(0.0,0.5,1.0,2.0);',
+  '  vec3 i=floor(v+dot(v,C.yyy)); vec3 x0=v-i+dot(i,C.xxx);',
+  '  vec3 g=step(x0.yzx,x0.xyz); vec3 l=1.0-g; vec3 i1=min(g.xyz,l.zxy); vec3 i2=max(g.xyz,l.zxy);',
+  '  vec3 x1=x0-i1+C.xxx; vec3 x2=x0-i2+C.yyy; vec3 x3=x0-D.yyy;',
+  '  i=mod289(i);',
+  '  vec4 p=permute(permute(permute(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));',
+  '  float n_=0.142857142857; vec3 ns=n_*D.wyz-D.xzx;',
+  '  vec4 j=p-49.0*floor(p*ns.z*ns.z);',
+  '  vec4 x_=floor(j*ns.z); vec4 y_=floor(j-7.0*x_);',
+  '  vec4 x=x_*ns.x+ns.yyyy; vec4 y=y_*ns.x+ns.yyyy; vec4 h=1.0-abs(x)-abs(y);',
+  '  vec4 b0=vec4(x.xy,y.xy); vec4 b1=vec4(x.zw,y.zw);',
+  '  vec4 s0=floor(b0)*2.0+1.0; vec4 s1=floor(b1)*2.0+1.0; vec4 sh=-step(h,vec4(0.0));',
+  '  vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy; vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;',
+  '  vec3 p0=vec3(a0.xy,h.x); vec3 p1=vec3(a0.zw,h.y); vec3 p2=vec3(a1.xy,h.z); vec3 p3=vec3(a1.zw,h.w);',
+  '  vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));',
+  '  p0*=norm.x; p1*=norm.y; p2*=norm.z; p3*=norm.w;',
+  '  vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0); m=m*m;',
+  '  return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));',
+  '}'
+].join('\n');
+
+var sharedMaterial = makeObsidianMaterial();
+
+/* ---------------------------------------------------------------------- Core body:
+   a noise-displaced icosphere that slowly drifts (the anchor the tendrils
+   grow from) and the tendrils' bases always sit on/near its surface. */
+var BodyAnchor = (function () {
+  var geo = mergeVertices(new THREE.IcosahedronGeometry(0.62, 5));
+  geo.computeVertexNormals();
+  var basePos = geo.attributes.position.array.slice();
+  var mesh = new THREE.Mesh(geo, sharedMaterial);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  scene.add(mesh);
+
+  var pos = new THREE.Vector3(0, -0.6, 0);
+  var vel = new THREE.Vector3(0.1, 0, 0.05);
+  var box = { x: 2.0, y: 0.9, z: 1.4 };
+
+  function update(t, dt) {
+    // slow wandering drift, clamped to a box so it stays on screen
+    vel.x += (noise3D(t * 0.07, 0, 0) - 0.5) * 0.01;
+    vel.z += (noise3D(0, 0, t * 0.07 + 50) - 0.5) * 0.01;
+    vel.multiplyScalar(0.985);
+    pos.addScaledVector(vel, dt);
+    if (Math.abs(pos.x) > box.x) { pos.x = Math.sign(pos.x) * box.x; vel.x *= -0.6; }
+    if (Math.abs(pos.z) > box.z) { pos.z = Math.sign(pos.z) * box.z; vel.z *= -0.6; }
+    mesh.position.copy(pos);
+
+    // noise-displace vertices for a bubbling, non-spherical body
+    var arr = geo.attributes.position.array;
+    for (var i = 0; i < arr.length; i += 3) {
+      var bx = basePos[i], by = basePos[i+1], bz = basePos[i+2];
+      var len = Math.sqrt(bx*bx+by*by+bz*bz) || 1;
+      var nx = bx/len, ny = by/len, nz = bz/len;
+      var n = noise3D(nx*1.6 + t*0.25, ny*1.6 + t*0.2, nz*1.6);
+      var disp = 1 + n * 0.16;
+      arr[i] = bx*disp; arr[i+1] = by*disp; arr[i+2] = bz*disp;
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.computeVertexNormals();
+  }
+
+  return { mesh: mesh, position: pos, update: update };
+})();
+
+/* ---------------------------------------------------------------------- Tendril */
+var TUBULAR = 44, RADIAL = 8;
+
+function Tendril(opts) {
+  this.opts = opts;
+  this._buildGeometry();
+  this.respawn(opts.origin());
+}
+
+Tendril.prototype._buildGeometry = function () {
+  var vertCount = (TUBULAR + 1) * (RADIAL + 1);
+  var positions = new Float32Array(vertCount * 3);
+  var normals = new Float32Array(vertCount * 3);
+  var uvs = new Float32Array(vertCount * 2);
+  var indices = [];
+  for (var i = 0; i < TUBULAR; i++) {
+    for (var j = 0; j < RADIAL; j++) {
+      var a = i * (RADIAL + 1) + j;
+      var b = (i + 1) * (RADIAL + 1) + j;
+      var c = (i + 1) * (RADIAL + 1) + j + 1;
+      var d = i * (RADIAL + 1) + j + 1;
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.attributes.position.setUsage(THREE.DynamicDrawUsage);
+  geo.attributes.normal.setUsage(THREE.DynamicDrawUsage);
+
+  this.geometry = geo;
+  this.mesh = new THREE.Mesh(geo, this.opts.material || sharedMaterial);
+  this.mesh.castShadow = true;
+  this.mesh.frustumCulled = false;
+  scene.add(this.mesh);
+};
+
+Tendril.prototype.respawn = function (origin) {
+  var o = this.opts;
+  var baseAngleXY = o.dirBias ? o.dirBias() : Math.random() * Math.PI * 2;
+  var elevation = (Math.random() - 0.5) * 1.1;
+  var segCount = 5;
+  var pts = [origin.clone()];
+  var cur = origin.clone();
+  var dir = new THREE.Vector3(Math.cos(baseAngleXY), elevation * 0.4, Math.sin(baseAngleXY));
+  var stepLen = o.length / segCount;
+  var seed = Math.random() * 100;
+  for (var i = 1; i <= segCount; i++) {
+    var wobble = new THREE.Vector3(
+      noise3D(seed, i * 0.8, 0) - 0.5,
+      noise3D(seed, i * 0.8, 50) - 0.5,
+      noise3D(seed, i * 0.8, 100) - 0.5
+    ).multiplyScalar(0.7);
+    dir.add(wobble).normalize();
+    cur = cur.clone().addScaledVector(dir, stepLen);
+    pts.push(cur);
+  }
+  this.fullPoints = pts;
+  this.curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.25);
+  this.fullLength = this.curve.getLength();
+  this.baseRadius = o.baseRadius;
+  this.tipMin = o.baseRadius * 0.06;
+  this.seed = seed;
+  this.age = 0;
+  this.growMs = o.growMs;
+  this.holdMs = o.holdMs;
+  this.retractMs = o.retractMs;
+  this.phase = 'grow';
+  this.children = [];
+  this.spawnedChild = false;
+  this.origin = origin;
+};
+
+Tendril.prototype.currentGrowthT = function () {
+  var a = this.age;
+  if (this.phase === 'grow') return Math.min(1, a / this.growMs);
+  if (this.phase === 'hold') return 1;
+  if (this.phase === 'retract') return Math.max(0, 1 - (a - this.growMs - this.holdMs) / this.retractMs);
+  return 0;
+};
+
+Tendril.prototype.update = function (t, dt) {
+  this.age += dt * 1000;
+  var total = this.growMs + this.holdMs + this.retractMs;
+  if (this.phase === 'grow' && this.age >= this.growMs) this.phase = 'hold';
+  else if (this.phase === 'hold' && this.age >= this.growMs + this.holdMs) this.phase = 'retract';
+  else if (this.phase === 'retract' && this.age >= total) {
+    this.respawn(this.opts.origin());
+    return;
+  }
+
+  var g = this.currentGrowthT();
+  if (!this.spawnedChild && g > 0.4 && this.opts.allowBranch && Math.random() < 0.02) {
+    this.spawnedChild = true;
+    this.opts.onBranch(this, g);
+  }
+
+  this._updateGeometry(g, t);
+};
+
+Tendril.prototype.pointAtFullT = function (u) {
+  // sample along the ORIGINAL full-length path (independent of growth)
+  return this.curve.getPointAt(Math.max(0, Math.min(1, u)));
+};
+
+var _tmpA = new THREE.Vector3(), _tmpB = new THREE.Vector3(), _tmpUp = new THREE.Vector3(0, 1, 0);
+
+Tendril.prototype._updateGeometry = function (g, t) {
+  var pos = this.geometry.attributes.position.array;
+  var nrm = this.geometry.attributes.normal.array;
+  var prevNormal = null;
+
+  for (var i = 0; i <= TUBULAR; i++) {
+    var uLocal = i / TUBULAR;        // 0..1 along the CURRENTLY VISIBLE portion
+    var uFull = uLocal * g;          // 0..1 along the full intended path
+
+    var base = this.curve.getPointAt(uFull);
+    // writhing wobble layered on top of the stable base path
+    var wob = new THREE.Vector3(
+      noise3D(this.seed + uFull * 3, t * 0.6, 0),
+      noise3D(this.seed + uFull * 3, t * 0.6, 20),
+      noise3D(this.seed + uFull * 3, t * 0.6, 40)
+    ).multiplyScalar(0.05 * Math.sin(uFull * Math.PI)); // least wobble at the fixed base, more mid-length
+    var p = base.clone().add(wob);
+
+    var uNext = Math.min(1, uFull + 0.01);
+    var pNext = this.curve.getPointAt(uNext).add(wob);
+    var tangent = pNext.clone().sub(p);
+    if (tangent.lengthSq() < 1e-8) tangent.set(0, 0, 1); else tangent.normalize();
+
+    var ref = prevNormal || (Math.abs(tangent.y) > 0.95 ? new THREE.Vector3(1, 0, 0) : _tmpUp);
+    var binormal = _tmpA.crossVectors(tangent, ref).normalize();
+    var normalVec = _tmpB.crossVectors(binormal, tangent).normalize();
+    prevNormal = normalVec.clone();
+
+    // radius: thick near the fixed base, tapering to a near-zero point at
+    // the current tip — so it always "grows from its tip".
+    var radius = this.baseRadius * Math.pow(1 - uLocal, 0.55) + this.tipMin;
+    radius *= 0.85 + 0.15 * Math.sin(t * 2 + uFull * 6 + this.seed); // gentle pulsing
+
+    for (var j = 0; j <= RADIAL; j++) {
+      var ang = (j / RADIAL) * Math.PI * 2;
+      var nx = Math.cos(ang) * binormal.x + Math.sin(ang) * normalVec.x;
+      var ny = Math.cos(ang) * binormal.y + Math.sin(ang) * normalVec.y;
+      var nz = Math.cos(ang) * binormal.z + Math.sin(ang) * normalVec.z;
+      var idx = (i * (RADIAL + 1) + j) * 3;
+      pos[idx] = p.x + nx * radius;
+      pos[idx+1] = p.y + ny * radius;
+      pos[idx+2] = p.z + nz * radius;
+      nrm[idx] = nx; nrm[idx+1] = ny; nrm[idx+2] = nz;
+    }
+  }
+  this.geometry.attributes.position.needsUpdate = true;
+  this.geometry.attributes.normal.needsUpdate = true;
+  this.geometry.computeBoundingSphere();
+};
+
+/* ---------------------------------------------------------------------- Pool */
+var tendrils = [];
+var MAX_TENDRILS = 11;
+
+function spawnOrigin() {
+  var v = BodyAnchor.position.clone();
+  v.y += (Math.random() - 0.5) * 0.3;
+  return v;
+}
+
+function addTendril(opts) {
+  if (tendrils.length >= MAX_TENDRILS) return null;
+  var t = new Tendril(opts);
+  tendrils.push(t);
+  return t;
+}
+
+for (var i = 0; i < 7; i++) {
+  (function (i) {
+    var t = addTendril({
+      origin: spawnOrigin,
+      length: 2.6 + Math.random() * 2.2,
+      baseRadius: 0.1 + Math.random() * 0.06,
+      growMs: 2200 + Math.random() * 1400,
+      holdMs: 900 + Math.random() * 900,
+      retractMs: 1500 + Math.random() * 900,
+      allowBranch: true,
+      onBranch: function (parent, g) { spawnBranch(parent, g); }
+    });
+    // stagger starting phase so they don't all pulse in sync
+    t.age = Math.random() * (t.growMs + t.holdMs);
+    if (t.age > t.growMs) t.phase = 'hold';
+  })(i);
+}
+
+function spawnBranch(parent, gAtSpawn) {
+  var spawnU = Math.random() * 0.6 + 0.2;
+  var originPt = parent.pointAtFullT(spawnU);
+  addTendril({
+    origin: function () { return originPt; },
+    length: parent.opts.length * 0.5,
+    baseRadius: parent.baseRadius * 0.55,
+    growMs: 1200 + Math.random() * 900,
+    holdMs: 600 + Math.random() * 600,
+    retractMs: 900 + Math.random() * 600,
+    allowBranch: false,
+    onBranch: function () {}
+  });
+}
+
+/* ---------------------------------------------------------------------- Loop */
+var clock = new THREE.Clock();
+var frameCount = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  var dt = Math.min(clock.getDelta(), 0.05);
+  var t = clock.elapsedTime;
+
+  sharedMaterial.userData.uniforms.uTime.value = t;
+  BodyAnchor.update(t, dt);
+
+  for (var i = 0; i < tendrils.length; i++) tendrils[i].update(t, dt);
+
+  // orbit the catchlights slowly so specular highlights roam the surface
+  catch1.position.set(Math.sin(t * 0.5) * 3, 1.5 + Math.sin(t * 0.3), Math.cos(t * 0.5) * 3);
+  catch2.position.set(Math.cos(t * 0.4) * 2.5, 0.5 + Math.cos(t * 0.6), Math.sin(t * 0.4) * 2.5);
+
+  renderer.render(scene, camera);
+  frameCount++;
+}
+animate();
+
+window.__symbiotePrototype = { scene: scene, tendrils: tendrils, body: BodyAnchor, camera: camera, renderer: renderer };
+</script>
+</body>
+</html>
