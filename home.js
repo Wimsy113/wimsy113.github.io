@@ -17,6 +17,8 @@
     var tt = document.getElementById('themeToggle');
     var ttm = document.getElementById('themeToggleMobile');
     var ttml = document.getElementById('themeToggleMobileLabel');
+    var flood = document.getElementById('themeFlood');
+    var flooding = false;
     function sync() {
       var light = html.getAttribute('data-theme') === 'light';
       if (tt) {
@@ -27,11 +29,46 @@
       if (ttm) ttm.setAttribute('aria-pressed', light ? 'true' : 'false');
       if (ttml) ttml.textContent = light ? 'Dark' : 'Light';
     }
-    function toggle() {
-      var next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    function applyTheme(next) {
       if (next === 'dark') html.removeAttribute('data-theme'); else html.setAttribute('data-theme', 'light');
       try { localStorage.setItem('ke-theme', next); } catch (e) {}
       sync();
+    }
+    /* The flood is a venom-like blob (turbulence-distorted clip-path circle,
+       see .theme-flood in home.css) that floods in from the clicked toggle,
+       swaps the theme while fully covered, then recedes to reveal it. */
+    function floodToggle(e, next) {
+      var origin = (e && e.currentTarget) || tt || ttm;
+      var x = '50%', y = '50%';
+      if (origin && origin.getBoundingClientRect) {
+        var r = origin.getBoundingClientRect();
+        x = (r.left + r.width / 2) + 'px';
+        y = (r.top + r.height / 2) + 'px';
+      }
+      flood.style.setProperty('--fx', x);
+      flood.style.setProperty('--fy', y);
+      flooding = true;
+      var swapped = false;
+      function onAnimEnd(ev) {
+        if (ev.target !== flood) return;
+        if (ev.animationName === 'venom-in') {
+          if (!swapped) { swapped = true; applyTheme(next); }
+          flood.classList.remove('is-in');
+          flood.classList.add('is-out');
+        } else if (ev.animationName === 'venom-out') {
+          flood.classList.remove('is-active', 'is-out');
+          flooding = false;
+          flood.removeEventListener('animationend', onAnimEnd);
+        }
+      }
+      flood.addEventListener('animationend', onAnimEnd);
+      flood.classList.add('is-active', 'is-in');
+    }
+    function toggle(e) {
+      if (flooding) return;
+      var next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      if (!flood || reduceMotion.matches) { applyTheme(next); return; }
+      floodToggle(e, next);
     }
     if (tt) tt.addEventListener('click', toggle);
     if (ttm) ttm.addEventListener('click', toggle);

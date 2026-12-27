@@ -438,6 +438,14 @@ try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches){var d=document.d
   </div>
 </dialog>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="venomGoo">
+    <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="7" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="70" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+<div class="theme-flood" id="themeFlood" aria-hidden="true"></div>
+
 <script src="home.js" onerror="document.documentElement.classList.remove('js')"></script>
 <script src="motion.js" onerror="document.documentElement.classList.remove('entrance')"></script>
 </body>
