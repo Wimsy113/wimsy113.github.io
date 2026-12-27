@@ -25,7 +25,8 @@
 (function (global) {
   'use strict';
 
-  var MAX_BALLS = 14;
+  var MAX_BALLS = 4;   // core mass balls (guarantee full coverage late in the grow phase)
+  var MAX_SEG = 24;    // tapered capsule segments (the visible whip-like tendrils)
 
   /* ---------- Shaders (shared by both the orb and the transition) ---------- */
 
@@ -90,9 +91,15 @@
     return [
       'precision highp float;',
       '#define MAX_BALLS ' + MAX_BALLS,
+      '#define MAX_SEG ' + MAX_SEG,
       'uniform int u_count;',
       'uniform vec2 u_centers[MAX_BALLS];',
       'uniform float u_radii[MAX_BALLS];',
+      'uniform int u_segCount;',
+      'uniform vec2 u_segA[MAX_SEG];',
+      'uniform vec2 u_segB[MAX_SEG];',
+      'uniform float u_segRA[MAX_SEG];',
+      'uniform float u_segRB[MAX_SEG];',
       'uniform float u_time;',
       'uniform float u_edgeLo;',
       'uniform float u_edgeHi;',
@@ -108,6 +115,19 @@
       '    vec2 d = p - u_centers[i];',
       '    float d2 = dot(d, d) + 4.0;',
       '    float r2 = u_radii[i] * u_radii[i];',
+      '    field += r2 / d2;',
+      '    grad += (-2.0 * r2 / (d2 * d2)) * d;',
+      '  }',
+      '  for (int s = 0; s < MAX_SEG; s++) {',
+      '    if (s >= u_segCount) break;',
+      '    vec2 ab = u_segB[s] - u_segA[s];',
+      '    float abLen2 = dot(ab, ab) + 0.0001;',
+      '    float t = clamp(dot(p - u_segA[s], ab) / abLen2, 0.0, 1.0);',
+      '    vec2 closest = u_segA[s] + ab * t;',
+      '    float r = mix(u_segRA[s], u_segRB[s], t);',
+      '    vec2 d = p - closest;',
+      '    float d2 = dot(d, d) + 4.0;',
+      '    float r2 = r * r;',
       '    field += r2 / d2;',
       '    grad += (-2.0 * r2 / (d2 * d2)) * d;',
       '  }',
@@ -181,6 +201,11 @@
       count: gl.getUniformLocation(program, 'u_count'),
       centers: gl.getUniformLocation(program, 'u_centers'),
       radii: gl.getUniformLocation(program, 'u_radii'),
+      segCount: gl.getUniformLocation(program, 'u_segCount'),
+      segA: gl.getUniformLocation(program, 'u_segA'),
+      segB: gl.getUniformLocation(program, 'u_segB'),
+      segRA: gl.getUniformLocation(program, 'u_segRA'),
+      segRB: gl.getUniformLocation(program, 'u_segRB'),
       time: gl.getUniformLocation(program, 'u_time'),
       edgeLo: gl.getUniformLocation(program, 'u_edgeLo'),
       edgeHi: gl.getUniformLocation(program, 'u_edgeHi'),
@@ -198,7 +223,7 @@
         canvas.height = Math.max(1, Math.round(h));
         gl.viewport(0, 0, canvas.width, canvas.height);
       },
-      draw: function (balls, t, opts) {
+      draw: function (balls, segments, t, opts) {
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
         var n = Math.min(balls.length, MAX_BALLS);
@@ -212,6 +237,24 @@
         gl.uniform1i(u.count, n);
         gl.uniform2fv(u.centers, centers);
         gl.uniform1fv(u.radii, radii);
+
+        segments = segments || [];
+        var sn = Math.min(segments.length, MAX_SEG);
+        var segA = new Float32Array(MAX_SEG * 2);
+        var segB = new Float32Array(MAX_SEG * 2);
+        var segRA = new Float32Array(MAX_SEG);
+        var segRB = new Float32Array(MAX_SEG);
+        for (var s = 0; s < sn; s++) {
+          segA[s * 2] = segments[s][0]; segA[s * 2 + 1] = segments[s][1];
+          segB[s * 2] = segments[s][2]; segB[s * 2 + 1] = segments[s][3];
+          segRA[s] = segments[s][4]; segRB[s] = segments[s][5];
+        }
+        gl.uniform1i(u.segCount, sn);
+        gl.uniform2fv(u.segA, segA);
+        gl.uniform2fv(u.segB, segB);
+        gl.uniform1fv(u.segRA, segRA);
+        gl.uniform1fv(u.segRB, segRB);
+
         gl.uniform1f(u.time, t);
         gl.uniform1f(u.edgeLo, (opts && opts.edgeLo) || 0.55);
         gl.uniform1f(u.edgeHi, (opts && opts.edgeHi) || 0.98);
@@ -245,10 +288,12 @@
 
   function SymbioteTransition(opts) {
     opts = opts || {};
-    this.growMs = opts.growMs || 820;
-    this.holdMs = opts.holdMs || 90;
-    this.retractMs = opts.retractMs || 610;
-    this.swapAt = opts.swapAt || 0.62; // fraction of growMs at which onSwap fires
+    this.growMs = opts.growMs || 1150;
+    this.holdMs = opts.holdMs || 110;
+    this.retractMs = opts.retractMs || 780;
+    this.swapAt = opts.swapAt || 0.94; // fraction of growMs at which onSwap fires — must be
+    // close to full coverage, or the still-uncovered screen area flips theme
+    // color instantly the moment it fires, which reads as a flash/strobe.
     this.onSwap = opts.onSwap || function () {};
     this.onDone = opts.onDone || function () {};
 
@@ -283,65 +328,28 @@
     var cx = W / 2, cy = H / 2;
     var diag = Math.sqrt(W * W + H * H);
     var baseAngle = Math.atan2(cy - oy, cx - ox);
+    var O = [ox, oy];
 
     // Core mass: a couple of big, slow-travelling balls anchored near the
     // origin whose RADIUS (not distance travelled) grows large enough to
-    // guarantee full-screen coverage by p=1. This is what actually floods
-    // the screen; the tendrils below are the visible reaching/branching
-    // detail racing ahead of it. Two offset cores (instead of one) keep the
-    // advancing edge from reading as a single clean circle.
+    // guarantee full-screen coverage late in the grow phase. This is what
+    // actually seals the screen; the tendrils below — thin, tapered,
+    // whip-like capsule shapes, not round metaball chains — are the visible
+    // reaching/branching claws that race ahead of it.
     var coreCount = 2;
     var cores = [];
     for (var k = 0; k < coreCount; k++) {
       cores.push({
         angle: baseAngle + rand(-0.5, 0.5),
-        creep: diag * rand(0.03, 0.09),
-        r0: dpr * rand(8, 14),
-        r1: diag * rand(0.98, 1.1),
-        isCore: true
+        creep: diag * rand(0.02, 0.05),
+        r0: dpr * rand(6, 10),
+        r1: diag * rand(0.98, 1.1)
       });
     }
-
-    var primaryCount = 7;
-    var primaries = [];
-    for (var i = 0; i < primaryCount; i++) {
-      var spread = rand(-2.0, 2.0); // radians, wide irregular fan (not a neat semicircle)
-      primaries.push({
-        angle: baseAngle + spread,
-        curviness: rand(0.12, 0.42),
-        curveFreq: rand(0.8, 2.1),
-        phase: rand(0, Math.PI * 2),
-        speedMul: rand(0.78, 1.25),
-        maxReach: diag * rand(0.8, 1.2),
-        r0: dpr * rand(10, 18),
-        r1: diag * rand(0.05, 0.1),
-        isChild: false
-      });
-    }
-    var children = [];
-    var childCount = 3;
-    for (var c = 0; c < childCount; c++) {
-      var parent = primaries[Math.floor(rand(0, primaryCount))];
-      var spawnDelay = rand(0.22, 0.48);
-      children.push({
-        parent: parent,
-        spawnDelay: spawnDelay,
-        angleOffset: (Math.random() < 0.5 ? -1 : 1) * rand(0.5, 1.3),
-        curviness: rand(0.15, 0.4),
-        curveFreq: rand(0.9, 2.3),
-        phase: rand(0, Math.PI * 2),
-        speedMul: rand(0.85, 1.3),
-        maxReach: diag * rand(0.4, 0.68),
-        r0: dpr * rand(6, 12),
-        r1: diag * rand(0.025, 0.05),
-        isChild: true
-      });
-    }
-
     function corePos(ball, p) {
       var cp = Math.max(0, Math.min(1, p));
       var lp = easeInOutCubic(cp);
-      var rp = cp * cp * cp; // back-loaded: mass builds slowly, then surges late
+      var rp = cp * cp * cp * cp; // heavily back-loaded: mass builds slowly, surges only right at the end
       var traveled = ball.creep * lp;
       var dx = Math.cos(ball.angle), dy = Math.sin(ball.angle);
       var x = ox + dx * traveled, y = oy + dy * traveled;
@@ -349,47 +357,101 @@
       return [x, y, radius];
     }
 
-    function primaryPos(ball, p) {
-      var lp = Math.min(1, p * ball.speedMul);
-      var traveled = ball.maxReach * easeInOutCubic(lp);
-      var lateral = Math.sin(lp * ball.curveFreq * Math.PI * 2 + ball.phase) * ball.curviness * traveled;
-      var dx = Math.cos(ball.angle), dy = Math.sin(ball.angle);
-      var px = -dy, py = dx;
-      var x = ox + dx * traveled + px * lateral;
-      var y = oy + dy * traveled + py * lateral;
-      var radius = ball.r0 + (ball.r1 - ball.r0) * (lp * (2 - lp)); // smoothstep-ish growth
-      return [x, y, radius];
+    // Each primary tendril is a 2-segment tapered whip: origin -> elbow
+    // (bend partway) -> tip (near-zero radius, a sharp point). Growth lerps
+    // the elbow/tip points outward from the origin, so the whole shape
+    // extends like a claw rather than a dot travelling and inflating.
+    var primaryCount = 8;
+    var primaries = [];
+    for (var i = 0; i < primaryCount; i++) {
+      var angle = baseAngle + rand(-2.7, 2.7); // wide, irregular starburst
+      var bend = (Math.random() < 0.5 ? -1 : 1) * rand(0.15, 0.55);
+      var elbowFrac = rand(0.35, 0.58);
+      var length = diag * rand(0.3, 0.62);
+      var baseR = diag * rand(0.01, 0.019);
+      var E = [O[0] + Math.cos(angle) * length * elbowFrac, O[1] + Math.sin(angle) * length * elbowFrac];
+      var angle2 = angle + bend;
+      var T = [E[0] + Math.cos(angle2) * length * (1 - elbowFrac), E[1] + Math.sin(angle2) * length * (1 - elbowFrac)];
+      primaries.push({
+        O: O, E: E, T: T,
+        rA: baseR, rM: baseR * rand(0.4, 0.62), rB: diag * rand(0.003, 0.006),
+        speedMul: rand(0.8, 1.3),
+      });
     }
 
-    this._ballDefs = { cores: cores, primaries: primaries, children: children };
+    // A few thinner tendrils fork off an existing one partway along its
+    // length, appearing only once the parent has grown past that point —
+    // the "split" behavior, echoing the reference's branching claws.
+    var branchCount = 4;
+    var branches = [];
+    for (var b = 0; b < branchCount; b++) {
+      var parent = primaries[Math.floor(rand(0, primaryCount))];
+      var forkFrac = rand(0.3, 0.88);
+      var onFirstSeg = forkFrac <= 0.5;
+      var segT = onFirstSeg ? forkFrac / 0.5 : (forkFrac - 0.5) / 0.5;
+      var segFrom = onFirstSeg ? parent.O : parent.E;
+      var segTo = onFirstSeg ? parent.E : parent.T;
+      var origin = [segFrom[0] + (segTo[0] - segFrom[0]) * segT, segFrom[1] + (segTo[1] - segFrom[1]) * segT];
+      var localRadius = (onFirstSeg ? mixN(parent.rA, parent.rM, segT) : mixN(parent.rM, parent.rB, segT));
+      var tangentAngle = Math.atan2(segTo[1] - segFrom[1], segTo[0] - segFrom[0]);
+      var bAngle = tangentAngle + (Math.random() < 0.5 ? -1 : 1) * rand(0.45, 1.25);
+      var bLength = diag * rand(0.1, 0.26);
+      var bElbowFrac = rand(0.4, 0.6);
+      var bBend = (Math.random() < 0.5 ? -1 : 1) * rand(0.2, 0.6);
+      var bE = [origin[0] + Math.cos(bAngle) * bLength * bElbowFrac, origin[1] + Math.sin(bAngle) * bLength * bElbowFrac];
+      var bAngle2 = bAngle + bBend;
+      var bT = [bE[0] + Math.cos(bAngle2) * bLength * (1 - bElbowFrac), bE[1] + Math.sin(bAngle2) * bLength * (1 - bElbowFrac)];
+      branches.push({
+        O: origin, E: bE, T: bT,
+        rA: Math.min(localRadius, diag * 0.012), rM: localRadius * 0.5, rB: diag * rand(0.0025, 0.005),
+        spawnDelay: forkFrac * rand(0.55, 0.8),
+        speedMul: rand(0.9, 1.3),
+      });
+    }
+
+    function whipSegments(shape, grow) {
+      var g = Math.max(0, Math.min(1, grow));
+      var e = [shape.O[0] + (shape.E[0] - shape.O[0]) * g, shape.O[1] + (shape.E[1] - shape.O[1]) * g];
+      var t = [shape.O[0] + (shape.T[0] - shape.O[0]) * g, shape.O[1] + (shape.T[1] - shape.O[1]) * g];
+      var rg = Math.sqrt(g); // radius fills in a little faster than reach
+      var rA = shape.rA * rg, rM = shape.rM * rg, rB = shape.rB * rg;
+      return [
+        [shape.O[0], shape.O[1], e[0], e[1], rA, rM],
+        [e[0], e[1], t[0], t[1], rM, rB]
+      ];
+    }
+
+    this._ballDefs = { cores: cores, primaries: primaries, branches: branches };
     this._corePos = corePos;
-    this._primaryPos = primaryPos;
-    this._childPos = function (ball, p) {
-      var lp = Math.max(0, Math.min(1, (p - ball.spawnDelay) / (1 - ball.spawnDelay)));
+    this._primarySegs = function (shape, p) {
+      var grow = easeInOutCubic(Math.min(1, p * shape.speedMul));
+      return whipSegments(shape, grow);
+    };
+    this._branchSegs = function (shape, p) {
+      var lp = Math.max(0, Math.min(1, (p - shape.spawnDelay) / (1 - shape.spawnDelay)));
       if (lp <= 0) return null;
-      var branch = primaryPos(ball.parent, Math.min(1, ball.spawnDelay * ball.parent.speedMul));
-      var angle = ball.parent.angle + ball.angleOffset;
-      var traveled = ball.maxReach * easeInOutCubic(Math.min(1, lp * ball.speedMul));
-      var lateral = Math.sin(lp * ball.curveFreq * Math.PI * 2 + ball.phase) * ball.curviness * traveled;
-      var dx = Math.cos(angle), dy = Math.sin(angle);
-      var px = -dy, py = dx;
-      var x = branch[0] + dx * traveled + px * lateral;
-      var y = branch[1] + dy * traveled + py * lateral;
-      var radius = ball.r0 + (ball.r1 - ball.r0) * (lp * (2 - lp));
-      return [x, y, radius];
+      var grow = easeInOutCubic(Math.min(1, lp * shape.speedMul));
+      return whipSegments(shape, grow);
     };
   };
 
+  function mixN(a, b, t) { return a + (b - a) * t; }
+  function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+
   SymbioteTransition.prototype._ballsAt = function (p) {
-    var out = [];
     var defs = this._ballDefs;
-    for (var k = 0; k < defs.cores.length; k++) out.push(this._corePos(defs.cores[k], p));
-    for (var i = 0; i < defs.primaries.length; i++) out.push(this._primaryPos(defs.primaries[i], p));
-    for (var c = 0; c < defs.children.length; c++) {
-      var b = this._childPos(defs.children[c], p);
-      if (b) out.push(b);
+    var balls = [];
+    for (var k = 0; k < defs.cores.length; k++) balls.push(this._corePos(defs.cores[k], p));
+    var segs = [];
+    for (var i = 0; i < defs.primaries.length; i++) {
+      var ps = this._primarySegs(defs.primaries[i], p);
+      segs.push(ps[0], ps[1]);
     }
-    return out;
+    for (var b = 0; b < defs.branches.length; b++) {
+      var bs = this._branchSegs(defs.branches[b], p);
+      if (bs) segs.push(bs[0], bs[1]);
+    }
+    return { balls: balls, segs: segs };
   };
 
   SymbioteTransition.prototype.play = function (x, y) {
@@ -430,8 +492,8 @@
 
         if (!swapped && elapsed >= swapTime) { swapped = true; self.onSwap(); }
 
-        var balls = self._ballsAt(Math.max(0, Math.min(1, p)));
-        self.renderer.draw(balls, t, { edgeLo: 0.55, edgeHi: 0.98, warpAmp: 0.3, warpScale: 0.01 });
+        var scene = self._ballsAt(Math.max(0, Math.min(1, p)));
+        self.renderer.draw(scene.balls, scene.segs, t, { edgeLo: 0.72, edgeHi: 0.9, warpAmp: 0.1, warpScale: 0.018 });
 
         if (elapsed < total) {
           self._raf = global.requestAnimationFrame(frame);
@@ -509,7 +571,7 @@
     var balls = [
       [size * 0.5, size * 0.5, size * 0.3]
     ];
-    this.renderer.draw(balls, 0, { edgeLo: 0.5, edgeHi: 0.95, warpAmp: 0.08, warpScale: 0.06 });
+    this.renderer.draw(balls, null, 0, { edgeLo: 0.5, edgeHi: 0.95, warpAmp: 0.08, warpScale: 0.06 });
   };
 
   SymbioteOrb.prototype._loop = function () {
@@ -541,7 +603,7 @@
         balls.push([fx, fy, baseR * 0.4 * self._excite]);
       }
 
-      self.renderer.draw(balls, t, {
+      self.renderer.draw(balls, null, t, {
         edgeLo: 0.52, edgeHi: 0.95,
         warpAmp: 0.05 + self._excite * 0.07,
         warpScale: 0.05
