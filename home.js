@@ -19,7 +19,6 @@
     var ttl = document.getElementById('themeToggleLabel');
     var ttml = document.getElementById('themeToggleMobileLabel');
     var flooding = false;
-    var pendingNext = null;
 
     function sync() {
       var light = html.getAttribute('data-theme') === 'light';
@@ -62,7 +61,8 @@
     /* Grip reaction: each frame, pull/darken/tilt any target element the
        nearest tendril tip is close to, easing back to rest once it passes
        or the transition ends. Keeps the component itself DOM-agnostic —
-       this is purely host-side wiring via the public onFrame/toCss API. */
+       this is purely host-side wiring via the public onFrame API, which
+       hands back CSS-px tip positions directly (no toCss conversion needed). */
     var gripState = [];
     function primeGrip(els) {
       gripState = [];
@@ -80,20 +80,14 @@
       }
       gripState = [];
     }
-    function onTransitionFrame(scene, p) {
+    function onTransitionFrame(tips, p) {
       if (!gripState.length) return;
-      var tips = [];
-      for (var s = 0; s < scene.segs.length; s++) {
-        var seg = scene.segs[s];
-        var b = transition.toCss(seg[2], seg[3]);
-        tips.push(b);
-      }
       var influence = 90;
       for (var i = 0; i < gripState.length; i++) {
         var g = gripState[i];
         var best = Infinity, bx = 0, by = 0;
         for (var t = 0; t < tips.length; t++) {
-          var dx = tips[t][0] - g.cx, dy = tips[t][1] - g.cy;
+          var dx = tips[t].x - g.cx, dy = tips[t].y - g.cy;
           var d2 = dx * dx + dy * dy;
           if (d2 < best) { best = d2; bx = dx; by = dy; }
         }
@@ -116,15 +110,20 @@
       }
     }
 
-    /* SymbioteTransition (symbiote-transition.js) grows an organic black
-       liquid mass out from the clicked toggle, swaps the theme once the
-       screen is covered, then retracts it back into the toggle. */
-    var transition = (window.Symbiote && window.Symbiote.createTransition)
-      ? window.Symbiote.createTransition({
-          onSwap: function () { applyTheme(pendingNext); },
-          onFrame: onTransitionFrame
-        })
-      : null;
+    /* SymbioteOrganism (symbiote-organism.js, a module script) grows a
+       physically rendered 3D creature out from the clicked toggle; a
+       coverage mask derived from its own rendered silhouette (via the
+       View Transitions API) reveals the destination theme as it crawls,
+       then it retracts back into the toggle. Resolved lazily on first
+       click rather than at boot, since the module script is deferred and
+       may not have run yet when this file executes synchronously. */
+    var transition = null;
+    function getTransition() {
+      if (!transition && window.SymbioteOrganism && window.SymbioteOrganism.createTransition) {
+        transition = window.SymbioteOrganism.createTransition({ onFrame: onTransitionFrame });
+      }
+      return transition;
+    }
 
     function setBusy(busy) {
       flooding = busy;
@@ -135,7 +134,8 @@
     function toggle(e) {
       if (flooding) return;
       var next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-      if (!transition) { applyTheme(next); return; }
+      var t = getTransition();
+      if (!t) { applyTheme(next); return; }
       var origin = (e && e.currentTarget) || tt || ttm;
       var x = window.innerWidth / 2, y = window.innerHeight / 2;
       if (origin && origin.getBoundingClientRect) {
@@ -143,13 +143,10 @@
         x = r.left + r.width / 2;
         y = r.top + r.height / 2;
       }
-      var targets = collectGripTargets();
-      transition.setTargets(targets);
-      primeGrip(targets);
+      primeGrip(collectGripTargets());
 
-      pendingNext = next;
       setBusy(true);
-      transition.play(x, y).then(function () { setBusy(false); resetGrip(); });
+      t.play(x, y, function () { applyTheme(next); }).then(function () { setBusy(false); resetGrip(); });
     }
 
     if (tt) tt.addEventListener('click', toggle);
